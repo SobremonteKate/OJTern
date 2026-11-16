@@ -1,0 +1,7 @@
+{
+  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "posting": "02-fullstack.txt",
+  "role_type": "fullstack",
+  "must": ["react", "typescript", "nodejs", "rest-api", "postgresql", "git"],
+  "nice": ["graphql", "jest", "tailwind", "css"]
+}

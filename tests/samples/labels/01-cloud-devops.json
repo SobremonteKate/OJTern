@@ -1,0 +1,7 @@
+{
+  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "posting": "01-cloud-devops.txt",
+  "role_type": "cloud-devops",
+  "must": ["linux-admin", "git", "docker", "aws", "python", "bash", "networking", "dns", "tcp-ip"],
+  "nice": ["kubernetes", "cloudflare", "prometheus", "grafana"]
+}

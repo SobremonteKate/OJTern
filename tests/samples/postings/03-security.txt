@@ -1,0 +1,25 @@
+Security Operations Analyst (Entry Level)
+Meridian Financial - On-site, BGC
+
+About us
+Meridian's security team monitors threats across 40 branches and writes the runbooks everyone else uses.
+
+What you'll do
+- Triage alerts from the SIEM and escalate confirmed incidents.
+- Run vulnerability scans and track remediation with system owners.
+- Maintain firewall rule documentation and review access requests.
+
+Qualifications
+- Understanding of network security concepts such as firewalls and VPNs.
+- Familiarity with Linux and Windows systems.
+- Basic Python scripting to automate repetitive checks.
+- Knowledge of encryption and TLS in practice.
+
+Preferred
+- Exposure to penetration testing.
+- Cisco CCNA certification.
+- Experience with Wireshark packet analysis.
+
+What we offer
+- Night differential, HMO, and certification sponsorship.
+Meridian is an equal opportunity employer.

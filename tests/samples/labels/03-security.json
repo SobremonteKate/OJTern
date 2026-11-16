@@ -1,0 +1,7 @@
+{
+  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "posting": "03-security.txt",
+  "role_type": "security",
+  "must": ["network-security", "firewall", "vpn", "linux-admin", "windows", "python", "encryption", "tls"],
+  "nice": ["penetration-testing", "cisco", "ccna", "wireshark", "packet-analysis"]
+}

@@ -1,0 +1,342 @@
+# Skills dictionary (roadmap Phase 1).
+#
+# One flow-style entry per skill so the file stays scannable and diffs stay small.
+# Fields:
+#   id       stable lowercase id used in analysis.json, labels and ranking
+#   name     display name
+#   category used for grouping and for the missing-skills report
+#   aliases  surface forms; matched case-insensitively with word boundaries
+#   weight   0-1 usefulness signal for Phase 3 ranking (ambiguous terms score lower)
+#   pattern  optional explicit regex for ambiguous tokens (compiled as written)
+#   deny_phrases  optional regexes; if one matches the sentence, the hit is dropped
+#
+# Seeded from the tags already used in vault/bank, then extended to the ~250
+# entries the roadmap asks for. Nothing here is added automatically.
+
+skills:
+  # ---------- languages ----------
+  # Explicit pattern: a bare "js" must not fire inside Node.js / Next.js / React.js.
+  - {id: javascript, name: JavaScript, category: languages, aliases: [javascript, ecmascript], pattern: '(?<![A-Za-z0-9_.])(?:javascript|ecmascript|js)(?![A-Za-z0-9_])', weight: 1.0}
+  - {id: typescript, name: TypeScript, category: languages, aliases: [typescript, ts], weight: 1.0}
+  - {id: python, name: Python, category: languages, aliases: [python, python3], weight: 1.0}
+  - {id: java, name: Java, category: languages, aliases: [java], weight: 1.0}
+  - {id: csharp, name: C#, category: languages, aliases: ["c#", "c sharp", csharp], weight: 1.0}
+  - {id: cpp, name: C++, category: languages, aliases: ["c++", cpp, cplusplus], weight: 1.0}
+  - {id: c, name: C, category: languages, aliases: [C], case_sensitive: true, pattern: '(?<![\w])C(?![\w+#])', deny_phrases: ['\bc\s*(?:-|\s)\s*suite\b'], weight: 0.8}
+  - {id: go, name: Go, category: languages, aliases: [Go, Golang], case_sensitive: true, deny_phrases: ['\bgo\s+to\s+market\b', '\bgo-to-market\b', '\bgo\s+get\b'], weight: 0.9}
+  - {id: rust, name: Rust, category: languages, aliases: [rust], weight: 1.0}
+  - {id: ruby, name: Ruby, category: languages, aliases: [ruby], weight: 1.0}
+  - {id: php, name: PHP, category: languages, aliases: [php, "php 8", "php8"], weight: 1.0}
+  - {id: kotlin, name: Kotlin, category: languages, aliases: [kotlin], weight: 1.0}
+  - {id: swift, name: Swift, category: languages, aliases: [swift], weight: 1.0}
+  - {id: sql, name: SQL, category: languages, aliases: [sql, "sql queries"], weight: 1.0}
+  - {id: bash, name: Bash, category: languages, aliases: [bash, "bash scripting", shell-scripting], weight: 0.9}
+  - {id: powershell, name: PowerShell, category: languages, aliases: [powershell], weight: 0.9}
+  - {id: r, name: R, category: languages, aliases: [R], case_sensitive: true, pattern: '(?<![\w])R(?![\w&])', deny_phrases: ['\br\s*&\s*d\b', '\br\s+and\s+d\b'], weight: 0.7}
+  - {id: scala, name: Scala, category: languages, aliases: [scala], weight: 0.9}
+  - {id: dart, name: Dart, category: languages, aliases: [dart], weight: 0.9}
+  - {id: perl, name: Perl, category: languages, aliases: [perl], weight: 0.7}
+  - {id: matlab, name: MATLAB, category: languages, aliases: [matlab], weight: 0.7}
+  - {id: vba, name: VBA, category: languages, aliases: [vba, "visual basic"], weight: 0.7}
+  - {id: lua, name: Lua, category: languages, aliases: [lua], weight: 0.7}
+  - {id: elixir, name: Elixir, category: languages, aliases: [elixir], weight: 0.7}
+  - {id: haskell, name: Haskell, category: languages, aliases: [haskell], weight: 0.6}
+
+  # ---------- frontend ----------
+  - {id: react, name: React, category: frontend, aliases: [react, "react.js", reactjs], weight: 1.0}
+  - {id: nextjs, name: Next.js, category: frontend, aliases: ["next.js", nextjs, "next js"], weight: 1.0}
+  - {id: vue, name: Vue, category: frontend, aliases: [vue, "vue.js", vuejs], weight: 1.0}
+  - {id: angular, name: Angular, category: frontend, aliases: [angular, "angular.js"], weight: 1.0}
+  - {id: svelte, name: Svelte, category: frontend, aliases: [svelte, "sveltekit", "svelte 5"], weight: 0.9}
+  - {id: astro, name: Astro, category: frontend, aliases: [astro], weight: 0.7}
+  - {id: tailwind, name: Tailwind CSS, category: frontend, aliases: [tailwind, "tailwind css", "tailwindcss"], weight: 1.0}
+  - {id: bootstrap, name: Bootstrap, category: frontend, aliases: [bootstrap, "bootstrap 5"], weight: 0.8}
+  - {id: html, name: HTML, category: frontend, aliases: [html, html5], weight: 0.9}
+  - {id: css, name: CSS, category: frontend, aliases: [css, css3], weight: 0.9}
+  - {id: sass, name: Sass, category: frontend, aliases: [sass, scss], weight: 0.7}
+  - {id: redux, name: Redux, category: frontend, aliases: [redux, "redux toolkit"], weight: 0.8}
+  - {id: jquery, name: jQuery, category: frontend, aliases: [jquery], weight: 0.6}
+  - {id: nuxt, name: Nuxt, category: frontend, aliases: [nuxt, "nuxt.js"], weight: 0.8}
+  - {id: remix, name: Remix, category: frontend, aliases: [remix], weight: 0.6}
+  - {id: vite, name: Vite, category: frontend, aliases: [vite], weight: 0.8}
+  - {id: webpack, name: Webpack, category: frontend, aliases: [webpack], weight: 0.7}
+  - {id: gsap, name: GSAP, category: frontend, aliases: [gsap, "greensock"], weight: 0.6}
+  - {id: threejs, name: Three.js, category: frontend, aliases: ["three.js", threejs], weight: 0.6}
+  - {id: webgl, name: WebGL, category: frontend, aliases: [webgl], weight: 0.6}
+  - {id: web-audio, name: Web Audio API, category: frontend, aliases: ["web audio", "web audio api"], weight: 0.5}
+  - {id: accessibility, name: Accessibility, category: frontend, aliases: [accessibility, "a11y", "wcag"], weight: 0.8}
+  - {id: responsive-design, name: Responsive design, category: frontend, aliases: ["responsive design", "responsive web"], weight: 0.8}
+  - {id: material-ui, name: Material UI, category: frontend, aliases: ["material ui", "material-ui", mui], weight: 0.7}
+  - {id: storybook, name: Storybook, category: frontend, aliases: [storybook], weight: 0.6}
+  - {id: htmx, name: htmx, category: frontend, aliases: [htmx], weight: 0.5}
+  - {id: alpinejs, name: Alpine.js, category: frontend, aliases: ["alpine.js", alpinejs], weight: 0.5}
+  - {id: pwa, name: Progressive Web App, category: frontend, aliases: [pwa, "progressive web app", "progressive web apps"], weight: 0.9}
+  # Coarse bank tags (frontend/backend/fullstack/devops) are real posting words
+  # too, so they get entries; the ranking matches tags only against real ids.
+  - {id: frontend, name: Front end, category: frontend, aliases: [frontend, "front end", "front-end"], weight: 0.8}
+  - {id: backend, name: Back end, category: backend, aliases: [backend, "back end", "back-end"], weight: 0.8}
+  - {id: fullstack, name: Full stack, category: backend, aliases: [fullstack, "full stack", "full-stack"], weight: 0.9}
+  - {id: devops, name: DevOps, category: devops, aliases: [devops, "dev ops"], weight: 1.0}
+
+  # ---------- backend ----------
+  - {id: nodejs, name: Node.js, category: backend, aliases: ["node.js", nodejs, "node js"], weight: 1.0}
+  - {id: express, name: Express, category: backend, aliases: [express, "express.js"], weight: 0.9}
+  - {id: nestjs, name: NestJS, category: backend, aliases: [nestjs, "nest.js"], weight: 0.8}
+  - {id: django, name: Django, category: backend, aliases: [django], weight: 1.0}
+  - {id: flask, name: Flask, category: backend, aliases: [flask], weight: 0.9}
+  - {id: fastapi, name: FastAPI, category: backend, aliases: [fastapi], weight: 0.9}
+  - {id: laravel, name: Laravel, category: backend, aliases: [laravel], weight: 0.9}
+  - {id: rails, name: Ruby on Rails, category: backend, aliases: ["ruby on rails", "rails"], weight: 0.9}
+  - {id: spring-boot, name: Spring Boot, category: backend, aliases: ["spring boot", spring], weight: 0.9}
+  - {id: dotnet, name: .NET, category: backend, aliases: [".net", dotnet, ".net core", ".net framework"], weight: 1.0}
+  - {id: aspnet-core, name: ASP.NET Core, category: backend, aliases: ["asp.net", "asp.net core", aspnet], weight: 0.9}
+  - {id: rest-api, name: REST APIs, category: backend, aliases: ["rest api", "rest apis", "restful api", "restful apis", restful, "rest endpoints"], weight: 1.0}
+  - {id: graphql, name: GraphQL, category: backend, aliases: [graphql], weight: 0.9}
+  - {id: grpc, name: gRPC, category: backend, aliases: [grpc], weight: 0.7}
+  - {id: websockets, name: WebSockets, category: backend, aliases: [websocket, websockets, "web sockets"], weight: 0.8}
+  - {id: oauth, name: OAuth, category: backend, aliases: [oauth, oauth2, "oauth 2.0"], weight: 0.8}
+  - {id: jwt, name: JWT, category: backend, aliases: [jwt], weight: 0.8}
+  - {id: microservices, name: Microservices, category: backend, aliases: [microservices, "micro-services"], weight: 0.9}
+  - {id: nginx, name: Nginx, category: backend, aliases: [nginx], weight: 0.7}
+  - {id: apache, name: Apache, category: backend, aliases: [apache, "apache http server", "apache web server"], weight: 0.6}
+  - {id: api-design, name: API design, category: backend, aliases: ["api design", "api development"], weight: 0.9}
+  - {id: serverless, name: Serverless, category: backend, aliases: [serverless], weight: 0.9}
+  - {id: background-jobs, name: Background jobs, category: backend, aliases: ["background jobs", "job queue", "task queue", "queues"], weight: 0.7}
+  - {id: message-queue, name: Message queues, category: backend, aliases: ["message queue", "message queues", "rabbitmq", "kafka"], weight: 0.7}
+
+  # ---------- databases ----------
+  - {id: mysql, name: MySQL, category: databases, aliases: [mysql], weight: 1.0}
+  - {id: postgresql, name: PostgreSQL, category: databases, aliases: [postgresql, postgres], weight: 1.0}
+  - {id: sqlite, name: SQLite, category: databases, aliases: [sqlite], weight: 0.8}
+  - {id: mongodb, name: MongoDB, category: databases, aliases: [mongodb, mongo], weight: 0.9}
+  - {id: redis, name: Redis, category: databases, aliases: [redis], weight: 0.9}
+  - {id: dynamodb, name: DynamoDB, category: databases, aliases: [dynamodb], weight: 0.8}
+  - {id: firestore, name: Firestore, category: databases, aliases: [firestore, "firebase"], weight: 0.8}
+  - {id: supabase, name: Supabase, category: databases, aliases: [supabase], weight: 0.8}
+  - {id: d1, name: Cloudflare D1, category: databases, aliases: ["cloudflare d1", "d1 database"], weight: 0.8}
+  - {id: indexeddb, name: IndexedDB, category: databases, aliases: [indexeddb], weight: 0.6}
+  - {id: oracle, name: Oracle Database, category: databases, aliases: ["oracle database", "oracle db"], weight: 0.6}
+  - {id: sqlserver, name: SQL Server, category: databases, aliases: ["sql server", mssql, t-sql, tsql], weight: 0.7}
+  - {id: mariadb, name: MariaDB, category: databases, aliases: [mariadb], weight: 0.6}
+  - {id: elasticsearch, name: Elasticsearch, category: databases, aliases: [elasticsearch, "elastic search"], weight: 0.7}
+  - {id: prisma, name: Prisma, category: databases, aliases: [prisma], weight: 0.7}
+  - {id: drizzle, name: Drizzle ORM, category: databases, aliases: [drizzle], weight: 0.6}
+  - {id: database-design, name: Database design, category: databases, aliases: ["database design", "data modeling", "schema design", "database schema"], weight: 0.9}
+  - {id: query-optimization, name: Query optimization, category: databases, aliases: ["query optimization", "query tuning", "indexing"], weight: 0.7}
+  - {id: orm, name: ORM, category: databases, aliases: [orm, "object relational mapping"], weight: 0.6}
+
+  # ---------- cloud ----------
+  - {id: aws, name: AWS, category: cloud, aliases: [aws, "amazon web services"], weight: 1.0}
+  - {id: azure, name: Azure, category: cloud, aliases: [azure, "microsoft azure"], weight: 1.0}
+  - {id: gcp, name: Google Cloud, category: cloud, aliases: [gcp, "google cloud", "google cloud platform"], weight: 1.0}
+  - {id: cloudflare, name: Cloudflare, category: cloud, aliases: [cloudflare, "cloudflare workers"], weight: 1.0}
+  - {id: vercel, name: Vercel, category: cloud, aliases: [vercel], weight: 0.9}
+  - {id: netlify, name: Netlify, category: cloud, aliases: [netlify], weight: 0.7}
+  - {id: digitalocean, name: DigitalOcean, category: cloud, aliases: [digitalocean, "digital ocean"], weight: 0.6}
+  - {id: s3, name: Amazon S3, category: cloud, aliases: [s3, "amazon s3", "object storage"], weight: 0.8}
+  - {id: lambda, name: AWS Lambda, category: cloud, aliases: ["aws lambda", lambda-functions], weight: 0.8}
+  - {id: ec2, name: Amazon EC2, category: cloud, aliases: [ec2, "amazon ec2"], weight: 0.7}
+  - {id: cloudfront, name: CloudFront, category: cloud, aliases: [cloudfront], weight: 0.6}
+  - {id: edge-functions, name: Edge functions, category: cloud, aliases: ["edge functions", "edge runtime"], weight: 0.8}
+  - {id: iam, name: IAM, category: cloud, aliases: [iam, "identity and access management"], weight: 0.8}
+  - {id: ecs, name: Amazon ECS, category: cloud, aliases: [ecs], weight: 0.6}
+  - {id: eks, name: Amazon EKS, category: cloud, aliases: [eks], weight: 0.6}
+  - {id: rds, name: Amazon RDS, category: cloud, aliases: [rds], weight: 0.6}
+  - {id: heroku, name: Heroku, category: cloud, aliases: [heroku], weight: 0.5}
+
+  # ---------- devops ----------
+  - {id: docker, name: Docker, category: devops, aliases: [docker, containers, containerization], weight: 1.0}
+  - {id: kubernetes, name: Kubernetes, category: devops, aliases: [kubernetes, k8s], weight: 1.0}
+  - {id: terraform, name: Terraform, category: devops, aliases: [terraform], weight: 1.0}
+  - {id: ansible, name: Ansible, category: devops, aliases: [ansible], weight: 0.8}
+  - {id: github-actions, name: GitHub Actions, category: devops, aliases: ["github actions"], weight: 0.9}
+  - {id: gitlab-ci, name: GitLab CI, category: devops, aliases: ["gitlab ci", "gitlab pipelines"], weight: 0.7}
+  - {id: jenkins, name: Jenkins, category: devops, aliases: [jenkins], weight: 0.7}
+  - {id: ci-cd, name: CI/CD, category: devops, aliases: ["ci/cd", cicd, "continuous integration", "continuous delivery", "continuous deployment"], weight: 1.0}
+  - {id: git, name: Git, category: devops, aliases: [git], weight: 1.0}
+  - {id: github, name: GitHub, category: devops, aliases: [github], weight: 0.9}
+  - {id: linux-admin, name: Linux, category: devops, aliases: [linux, ubuntu, debian, centos], weight: 1.0}
+  - {id: monitoring, name: Monitoring, category: devops, aliases: [monitoring, "system monitoring", alerting], weight: 0.8}
+  - {id: prometheus, name: Prometheus, category: devops, aliases: [prometheus], weight: 0.7}
+  - {id: grafana, name: Grafana, category: devops, aliases: [grafana], weight: 0.7}
+  - {id: logging, name: Logging, category: devops, aliases: [logging, "log management", "centralized logging", logs], weight: 0.7}
+  - {id: infrastructure-as-code, name: Infrastructure as code, category: devops, aliases: ["infrastructure as code", iac], weight: 0.9}
+  - {id: helm, name: Helm, category: devops, aliases: [helm], weight: 0.6}
+  - {id: deployment, name: Deployment, category: devops, aliases: [deployment, deployments, "release management"], weight: 0.8}
+  - {id: load-balancing, name: Load balancing, category: devops, aliases: ["load balancing", "load balancer"], weight: 0.7}
+  - {id: caching, name: Caching, category: devops, aliases: [caching, "cache"], weight: 0.7}
+  - {id: observability, name: Observability, category: devops, aliases: [observability, tracing], weight: 0.7}
+  - {id: incident-response, name: Incident response, category: devops, aliases: ["incident response", "on-call", "on call"], weight: 0.8}
+
+  # ---------- security ----------
+  - {id: cybersecurity, name: Cybersecurity, category: security, aliases: [cybersecurity, "cyber security", infosec, "information security", "security"], weight: 1.0}
+  - {id: rbac, name: Role-based access control, category: security, aliases: [rbac, "role based access control", "role-based access"], weight: 0.9}
+  - {id: csrf, name: CSRF protection, category: security, aliases: [csrf, "csrf protection"], weight: 0.8}
+  - {id: xss, name: XSS prevention, category: security, aliases: [xss, "cross-site scripting"], weight: 0.8}
+  - {id: sql-injection, name: SQL injection prevention, category: security, aliases: ["sql injection", sqli], weight: 0.8}
+  - {id: prepared-statements, name: Prepared statements, category: security, aliases: ["prepared statements", "parameterized queries"], weight: 0.7}
+  - {id: input-validation, name: Input validation, category: security, aliases: ["input validation", "data validation"], weight: 0.7}
+  - {id: secure-file-upload, name: Secure file uploads, category: security, aliases: ["secure file upload", "secure file uploads", "file upload security"], weight: 0.6}
+  - {id: penetration-testing, name: Penetration testing, category: security, aliases: ["penetration testing", pentesting, "pen testing", "ethical hacking"], weight: 0.9}
+  - {id: vulnerability-assessment, name: Vulnerability assessment, category: security, aliases: ["vulnerability assessment", "vulnerability management", "vulnerability scanning", "vulnerability scans"], weight: 0.9}
+  - {id: siem, name: SIEM, category: security, aliases: [siem, splunk, "security information and event management"], weight: 0.9}
+  - {id: ids-ips, name: IDS/IPS, category: security, aliases: [ids, ips, "intrusion detection", "intrusion prevention", "ids/ips"], weight: 0.7}
+  - {id: firewall, name: Firewalls, category: security, aliases: [firewall, firewalls, "palo alto", fortinet], weight: 0.8}
+  - {id: encryption, name: Encryption, category: security, aliases: [encryption, cryptography, "encryption at rest"], weight: 0.8}
+  - {id: tls, name: TLS, category: security, aliases: [tls, ssl, https, certificates], weight: 0.7}
+  - {id: secrets-management, name: Secrets management, category: security, aliases: ["secrets management", "secret management", vault], weight: 0.7}
+  - {id: threat-modeling, name: Threat modeling, category: security, aliases: ["threat modeling", "threat modelling", "threat hunting"], weight: 0.8}
+  - {id: malware-analysis, name: Malware analysis, category: security, aliases: ["malware analysis", "malware"], weight: 0.8}
+  - {id: digital-forensics, name: Digital forensics, category: security, aliases: ["digital forensics", forensics], weight: 0.7}
+  - {id: compliance, name: Compliance, category: security, aliases: [compliance, "audit readiness"], weight: 0.7}
+  - {id: gdpr, name: GDPR, category: security, aliases: [gdpr], weight: 0.6}
+  - {id: iso-27001, name: ISO 27001, category: security, aliases: ["iso 27001", "iso/iec 27001"], weight: 0.6}
+  - {id: nist, name: NIST, category: security, aliases: [nist, "nist framework"], weight: 0.6}
+  - {id: access-control, name: Access control, category: security, aliases: ["access control", "least privilege"], weight: 0.8}
+  - {id: soc-analysis, name: SOC analysis, category: security, aliases: ["soc analysis", "soc analyst", "security operations center", "security operations"], weight: 0.8}
+  - {id: zerotrust, name: Zero trust, category: security, aliases: ["zero trust"], weight: 0.6}
+
+  # ---------- data / AI ----------
+  - {id: machine-learning, name: Machine learning, category: data-ai, aliases: ["machine learning", ml, "ml models"], weight: 1.0}
+  - {id: deep-learning, name: Deep learning, category: data-ai, aliases: ["deep learning", neural-networks, "neural networks"], weight: 0.9}
+  - {id: nlp, name: NLP, category: data-ai, aliases: [nlp, "natural language processing"], weight: 0.9}
+  - {id: computer-vision, name: Computer vision, category: data-ai, aliases: ["computer vision"], weight: 0.8}
+  - {id: llm, name: LLM integration, category: data-ai, aliases: [llm, llms, "large language model", "large language models", gpt, openai], weight: 0.9}
+  - {id: prompt-engineering, name: Prompt engineering, category: data-ai, aliases: ["prompt engineering"], weight: 0.8}
+  - {id: rag, name: Retrieval-augmented generation, category: data-ai, aliases: [rag, "retrieval augmented generation"], weight: 0.8}
+  - {id: embeddings, name: Embeddings, category: data-ai, aliases: [embeddings, "vector database", "vector search"], weight: 0.8}
+  - {id: pytorch, name: PyTorch, category: data-ai, aliases: [pytorch], weight: 0.9}
+  - {id: tensorflow, name: TensorFlow, category: data-ai, aliases: [tensorflow], weight: 0.9}
+  - {id: scikit-learn, name: scikit-learn, category: data-ai, aliases: [scikit-learn, sklearn, "scikit learn"], weight: 0.8}
+  - {id: pandas, name: pandas, category: data-ai, aliases: [pandas], weight: 0.9}
+  - {id: numpy, name: NumPy, category: data-ai, aliases: [numpy], weight: 0.8}
+  - {id: jupyter, name: Jupyter, category: data-ai, aliases: [jupyter, "jupyter notebook", "jupyter notebooks"], weight: 0.7}
+  - {id: data-analysis, name: Data analysis, category: data-ai, aliases: ["data analysis", "data analytics", analytics], weight: 0.9}
+  - {id: data-visualization, name: Data visualization, category: data-ai, aliases: ["data visualization", "data visualisation", "visualization tools"], weight: 0.9}
+  - {id: tableau, name: Tableau, category: data-ai, aliases: [tableau], weight: 0.8}
+  - {id: power-bi, name: Power BI, category: data-ai, aliases: ["power bi", powerbi], weight: 0.8}
+  - {id: excel, name: Excel, category: data-ai, aliases: [excel, "microsoft excel", spreadsheets], weight: 0.8}
+  - {id: etl, name: ETL, category: data-ai, aliases: [etl, "data pipelines", "data pipeline"], weight: 0.9}
+  - {id: statistics, name: Statistics, category: data-ai, aliases: [statistics, "statistical analysis", "statistical modeling"], weight: 0.8}
+  - {id: sentiment-analysis, name: Sentiment analysis, category: data-ai, aliases: ["sentiment analysis", "sentiment classification"], weight: 0.6}
+  - {id: ai-automation, name: AI automation, category: data-ai, aliases: ["ai automation", "automation workflows", workflow-automation], weight: 0.8}
+  - {id: ollama, name: Ollama, category: data-ai, aliases: [ollama], weight: 0.5}
+  - {id: vision-model, name: Vision models, category: data-ai, aliases: ["vision model", "vision models", "image classification"], weight: 0.6}
+
+  # ---------- networking ----------
+  - {id: networking, name: Networking, category: networking, aliases: [networking, "network administration", "network management", "computer networks"], weight: 0.9}
+  - {id: tcp-ip, name: TCP/IP, category: networking, aliases: ["tcp/ip", "tcp ip"], weight: 0.8}
+  - {id: dns, name: DNS, category: networking, aliases: [dns], weight: 0.7}
+  - {id: dhcp, name: DHCP, category: networking, aliases: [dhcp], weight: 0.6}
+  - {id: vpn, name: VPN, category: networking, aliases: [vpn, vpns, "virtual private network"], weight: 0.7}
+  - {id: subnetting, name: Subnetting, category: networking, aliases: [subnetting, subnets], weight: 0.7}
+  - {id: routing, name: Routing, category: networking, aliases: [routing], weight: 0.7}
+  - {id: switching, name: Switching, category: networking, aliases: [switching, switches], weight: 0.6}
+  - {id: cisco, name: Cisco, category: networking, aliases: [cisco, "cisco networking academy"], weight: 0.8}
+  - {id: ccna, name: CCNA, category: networking, aliases: [ccna], weight: 0.7}
+  - {id: network-security, name: Network security, category: networking, aliases: ["network security", "network defense"], weight: 0.8}
+  - {id: packet-analysis, name: Packet analysis, category: networking, aliases: ["packet analysis", "packet capture"], weight: 0.6}
+  - {id: wireshark, name: Wireshark, category: networking, aliases: [wireshark], weight: 0.6}
+
+  # ---------- IT support ----------
+  - {id: help-desk, name: Help desk, category: it-support, aliases: ["help desk", "helpdesk", "service desk", "technical support", "it support"], weight: 0.9}
+  - {id: ticketing, name: Ticketing systems, category: it-support, aliases: ["ticketing system", "ticketing systems", "ticket management", zendesk], weight: 0.8}
+  - {id: jira, name: Jira, category: it-support, aliases: [jira], weight: 0.7}
+  - {id: remote-support, name: Remote support, category: it-support, aliases: ["remote support", "remote desktop", teamviewer], weight: 0.7}
+  - {id: hardware-troubleshooting, name: Hardware troubleshooting, category: it-support, aliases: ["hardware troubleshooting", "hardware support", "hardware repair", "desktop support"], weight: 0.8}
+  - {id: printer-support, name: Printer support, category: it-support, aliases: ["printer support", "printers"], weight: 0.5}
+  - {id: windows, name: Windows, category: it-support, aliases: [windows, "windows 10", "windows 11"], weight: 0.8}
+  - {id: macos, name: macOS, category: it-support, aliases: [macos, "mac os"], weight: 0.6}
+  - {id: active-directory, name: Active Directory, category: it-support, aliases: ["active directory", "azure ad", "entra id"], weight: 0.8}
+  - {id: office-365, name: Microsoft 365, category: it-support, aliases: ["office 365", "microsoft 365", "o365", "m365"], weight: 0.8}
+  - {id: microsoft-365, name: Microsoft 365 admin, category: it-support, aliases: ["microsoft 365 admin", "teams admin"], weight: 0.6}
+  - {id: antivirus, name: Antivirus, category: it-support, aliases: [antivirus, "endpoint protection", "endpoint security"], weight: 0.7}
+  - {id: backup-recovery, name: Backup and recovery, category: it-support, aliases: ["backup and recovery", "backups", "disaster recovery", "data recovery"], weight: 0.8}
+  - {id: asset-management, name: Asset management, category: it-support, aliases: ["asset management", "inventory management"], weight: 0.6}
+  - {id: user-provisioning, name: User provisioning, category: it-support, aliases: ["user provisioning", "onboarding", "offboarding"], weight: 0.6}
+  - {id: voip, name: VoIP, category: it-support, aliases: [voip], weight: 0.5}
+  - {id: imaging-deployment, name: Imaging and deployment, category: it-support, aliases: ["imaging", "software deployment", "device imaging"], weight: 0.5}
+  - {id: technical-documentation, name: Technical documentation, category: it-support, aliases: ["technical documentation", "knowledge base", "documentation"], weight: 0.8}
+  - {id: os-installation, name: OS installation, category: it-support, aliases: ["os installation", "operating system installation", "system installation"], weight: 0.5}
+  - {id: group-policy, name: Group policy, category: it-support, aliases: ["group policy", "gpo"], weight: 0.6}
+
+  # ---------- admin / virtual assistant ----------
+  - {id: data-entry, name: Data entry, category: admin-va, aliases: ["data entry", "data encoding"], weight: 0.8}
+  - {id: calendar-management, name: Calendar management, category: admin-va, aliases: ["calendar management", "scheduling"], weight: 0.8}
+  - {id: email-management, name: Email management, category: admin-va, aliases: ["email management", "inbox management"], weight: 0.7}
+  - {id: appointment-setting, name: Appointment setting, category: admin-va, aliases: ["appointment setting", "appointment scheduling"], weight: 0.6}
+  - {id: records-management, name: Records management, category: admin-va, aliases: ["records management", "record keeping", "records keeping", "files and records"], weight: 0.8}
+  - {id: filing, name: Filing, category: admin-va, aliases: ["filing", "document management"], weight: 0.6}
+  - {id: transcription, name: Transcription, category: admin-va, aliases: [transcription, "meeting minutes"], weight: 0.6}
+  - {id: bookkeeping, name: Bookkeeping, category: admin-va, aliases: [bookkeeping, "accounts payable", "accounts receivable"], weight: 0.7}
+  - {id: quickbooks, name: QuickBooks, category: admin-va, aliases: [quickbooks], weight: 0.6}
+  - {id: xero, name: Xero, category: admin-va, aliases: [xero], weight: 0.5}
+  - {id: invoicing, name: Invoicing, category: admin-va, aliases: [invoicing, invoices], weight: 0.6}
+  - {id: payroll, name: Payroll, category: admin-va, aliases: [payroll], weight: 0.6}
+  - {id: crm, name: CRM, category: admin-va, aliases: [crm, "customer relationship management"], weight: 0.8}
+  - {id: salesforce, name: Salesforce, category: admin-va, aliases: [salesforce], weight: 0.7}
+  - {id: hubspot, name: HubSpot, category: admin-va, aliases: [hubspot], weight: 0.6}
+  - {id: google-workspace, name: Google Workspace, category: admin-va, aliases: ["google workspace", gsuite, "g suite", "google docs"], weight: 0.8}
+  - {id: slack, name: Slack, category: admin-va, aliases: [slack], weight: 0.5}
+  - {id: zoom, name: Zoom, category: admin-va, aliases: [zoom], weight: 0.4}
+  - {id: notion, name: Notion, category: admin-va, aliases: [notion], weight: 0.5}
+  - {id: trello, name: Trello, category: admin-va, aliases: [trello], weight: 0.4}
+  - {id: asana, name: Asana, category: admin-va, aliases: [asana], weight: 0.4}
+  - {id: canva, name: Canva, category: admin-va, aliases: [canva], weight: 0.4}
+  - {id: graphic-design, name: Graphic design, category: admin-va, aliases: ["graphic design", "graphic designer"], weight: 0.6}
+  - {id: social-media-management, name: Social media management, category: admin-va, aliases: ["social media management", "social media"], weight: 0.6}
+  - {id: content-writing, name: Content writing, category: admin-va, aliases: ["content writing", "copywriting", "blog writing"], weight: 0.6}
+  - {id: proofreading, name: Proofreading, category: admin-va, aliases: [proofreading, "editing"], weight: 0.5}
+  - {id: research-skills, name: Research, category: admin-va, aliases: [research, "market research"], weight: 0.6}
+  - {id: lead-generation, name: Lead generation, category: admin-va, aliases: ["lead generation", "prospecting"], weight: 0.6}
+  - {id: customer-support, name: Customer support, category: admin-va, aliases: ["customer support", "customer service", "client support"], weight: 0.8}
+  - {id: communication, name: Communication, category: admin-va, aliases: [communication, "communications", "written communication", "verbal communication"], weight: 0.8}
+  - {id: time-management, name: Time management, category: admin-va, aliases: ["time management", "prioritization"], weight: 0.7}
+  - {id: confidentiality, name: Confidentiality, category: admin-va, aliases: [confidentiality, "confidential data", "data privacy"], weight: 0.7}
+  - {id: attention-to-detail, name: Attention to detail, category: admin-va, aliases: ["attention to detail", "detail oriented", "detail-oriented"], weight: 0.7}
+  - {id: va-support, name: Virtual assistance, category: admin-va, aliases: ["virtual assistant", "virtual assistance", "executive assistant", "administrative support"], weight: 0.8}
+  - {id: travel-arrangements, name: Travel arrangements, category: admin-va, aliases: ["travel arrangements", "travel booking"], weight: 0.5}
+
+  # ---------- tools ----------
+  - {id: photoshop, name: Photoshop, category: tools, aliases: [photoshop, "adobe photoshop"], weight: 0.6}
+  - {id: illustrator, name: Illustrator, category: tools, aliases: [illustrator, "adobe illustrator"], weight: 0.5}
+  - {id: figma, name: Figma, category: tools, aliases: [figma], weight: 0.8}
+  - {id: postman, name: Postman, category: tools, aliases: [postman], weight: 0.6}
+  - {id: chrome-extension, name: Chrome extensions, category: tools, aliases: ["chrome extension", "chrome extensions", "browser extension"], weight: 0.7}
+  - {id: manifest-v3, name: Chrome Manifest V3, category: tools, aliases: ["manifest v3"], weight: 0.5}
+  - {id: xampp, name: XAMPP, category: tools, aliases: [xampp], weight: 0.4}
+  - {id: composer, name: Composer, category: tools, aliases: [composer], weight: 0.5}
+  - {id: npm, name: npm, category: tools, aliases: [npm], weight: 0.6}
+  - {id: wsl, name: WSL, category: tools, aliases: [wsl, "windows subsystem for linux"], weight: 0.5}
+  - {id: obs-studio, name: OBS Studio, category: tools, aliases: ["obs studio", obs], weight: 0.3}
+  - {id: premiere, name: Premiere Pro, category: tools, aliases: ["premiere pro", "adobe premiere"], weight: 0.4}
+
+  # ---------- testing ----------
+  - {id: unit-testing, name: Unit testing, category: testing, aliases: ["unit testing", "unit tests"], weight: 0.8}
+  - {id: integration-testing, name: Integration testing, category: testing, aliases: ["integration testing", "integration tests"], weight: 0.7}
+  - {id: pytest, name: pytest, category: testing, aliases: [pytest], weight: 0.7}
+  - {id: jest, name: Jest, category: testing, aliases: [jest], weight: 0.7}
+  - {id: playwright, name: Playwright, category: testing, aliases: [playwright], weight: 0.7}
+  - {id: cypress, name: Cypress, category: testing, aliases: [cypress], weight: 0.7}
+  - {id: selenium, name: Selenium, category: testing, aliases: [selenium], weight: 0.7}
+  - {id: test-automation, name: Test automation, category: testing, aliases: ["test automation", "automated testing", "automated tests"], weight: 0.8}
+  - {id: qa, name: QA, category: testing, aliases: [qa, "quality assurance", "manual testing"], weight: 0.8}
+  - {id: regression-testing, name: Regression testing, category: testing, aliases: ["regression testing", "regression tests"], weight: 0.6}
+  - {id: load-testing, name: Load testing, category: testing, aliases: ["load testing", "performance testing"], weight: 0.7}
+  - {id: tdd, name: TDD, category: testing, aliases: [tdd, "test driven development", "test-driven development"], weight: 0.7}
+
+  # ---------- process and soft skills ----------
+  - {id: agile, name: Agile, category: process, aliases: [agile, "agile methodologies", "agile environment"], weight: 0.8}
+  - {id: scrum, name: Scrum, category: process, aliases: [scrum], weight: 0.7}
+  - {id: kanban, name: Kanban, category: process, aliases: [kanban], weight: 0.5}
+  - {id: stakeholder-management, name: Stakeholder management, category: process, aliases: ["stakeholder management", "stakeholders"], weight: 0.7}
+  - {id: requirements-gathering, name: Requirements gathering, category: process, aliases: ["requirements gathering", "requirements analysis", "business analysis"], weight: 0.7}
+  - {id: technical-writing, name: Technical writing, category: process, aliases: ["technical writing", "documentation writing"], weight: 0.6}
+  - {id: presentation-skills, name: Presentation skills, category: process, aliases: ["presentation skills", presentations], weight: 0.6}
+  - {id: leadership, name: Leadership, category: process, aliases: [leadership, "team lead"], weight: 0.6}
+  - {id: teamwork, name: Teamwork, category: process, aliases: [teamwork, "collaboration", "team player"], weight: 0.7}
+  - {id: problem-solving, name: Problem solving, category: process, aliases: ["problem solving", "problem-solving", troubleshooting], weight: 0.7}
+  - {id: project-management, name: Project management, category: process, aliases: ["project management", "project coordination"], weight: 0.7}
+  - {id: analytical-thinking, name: Analytical thinking, category: process, aliases: ["analytical skills", "analytical thinking", "critical thinking"], weight: 0.6}
+  - {id: adaptability, name: Adaptability, category: process, aliases: [adaptability, "fast learner", "willing to learn"], weight: 0.5}
+  - {id: mentoring, name: Mentoring, category: process, aliases: [mentoring, "coaching"], weight: 0.5}

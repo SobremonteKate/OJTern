@@ -1,0 +1,7 @@
+{
+  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "posting": "05-it-support.txt",
+  "role_type": "it-support",
+  "must": ["windows", "active-directory", "group-policy", "networking", "dhcp", "dns", "customer-support", "communication"],
+  "nice": ["powershell", "jira", "cisco"]
+}

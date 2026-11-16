@@ -1,0 +1,22 @@
+# Tunable knobs. Values here are defaults; Phase 6 can propose tuned weights in
+# config.local.yaml, which is never applied without confirmation.
+
+role_type:
+  blend:
+    lexicon: 0.6
+    embedding: 0.4
+  # Below this gap between the top two role scores the posting is reported as
+  # "mixed" rather than guessed. Small labelled sets punish confident guesses.
+  mixed_margin: 0.08
+  # Sentences embedded per posting for the zero-shot score.
+  max_sentences: 40
+
+ranking:
+  # Score = weighted sum of four 0-1 features (roadmap Phase 3).
+  weights:
+    skill: 0.35
+    tfidf: 0.15
+    semantic: 0.30
+    prior: 0.20
+  # How many of an item's best-matching bullets feed the semantic score.
+  top_bullets: 3

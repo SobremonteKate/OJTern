@@ -1,0 +1,14 @@
+{
+  "name": "resume-tailor-starter",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node build-resume.js"
+  },
+  "dependencies": {
+    "docxtemplater": "^3.71.1",
+    "gray-matter": "^4.0.3",
+    "pdf-lib": "^1.17.1",
+    "pizzip": "^3.3.0"
+  },
+  "private": true
+}

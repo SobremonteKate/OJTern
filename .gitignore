@@ -1,0 +1,21 @@
+node_modules/
+out/
+profile.json
+
+# Python (Phase 0+)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/*.db
+data/config.local.yaml
+
+# Personal vault data: bank notes, attestations and project history
+vault/
+
+# Phase 7: Next.js build output
+ui/.next/
+
+# Phase 2: model files and the embedding cache are rebuildable, never committed
+.models/
+.cache/

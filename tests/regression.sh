@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Roadmap section 4 regression checks. Run from anywhere:
+#   bash tests/regression.sh
+#
+# 1. Forced item selection renders 1 page and the docx text is identical to
+#    tests/baseline/fidelity.txt (the known-good resume content).
+# 2. A cloud/devops tag build ranks Yomi first and stays at 1 page.
+#
+# Content and ordering failures exit non-zero. A page check fails loudly too;
+# if neither LibreOffice nor Word is available the script says so and fails,
+# rather than pretending the page budget was verified.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+status=0
+step() { printf '\n== %s ==\n' "$1"; }
+fail() { printf 'FAIL: %s\n' "$1"; status=1; }
+
+# check-regression.js exits 3 when it cannot count pages at all (no LibreOffice
+# and no working Word automation). Report that as a blocker, not as a pass.
+page_check() {  # <docx> <selection.json> <check name>
+  node tests/check-regression.js pages "$1" "$2" 1
+  local code=$?
+  if [ "$code" -eq 3 ]; then
+    fail "$3: page count UNVERIFIED - install LibreOffice (it also drives the auto-shrink loop)"
+  elif [ "$code" -ne 0 ]; then
+    fail "$3 is not exactly 1 page"
+  fi
+  return 0
+}
+
+if [ ! -d node_modules ]; then
+  echo "FAIL: node_modules is missing - run: npm install"
+  exit 1
+fi
+
+# build-resume.js shells out to soffice; on Windows it is not on PATH, so find
+# the usual install locations instead of making SOFFICE_BIN mandatory.
+if [ -z "${SOFFICE_BIN:-}" ]; then
+  for candidate in \
+    "/c/Program Files/LibreOffice/program/soffice.exe" \
+    "/c/Program Files (x86)/LibreOffice/program/soffice.exe" \
+    "/Applications/LibreOffice.app/Contents/MacOS/soffice" \
+    "$(command -v soffice 2>/dev/null || true)"; do
+    if [ -n "$candidate" ] && [ -e "$candidate" ]; then
+      export SOFFICE_BIN="$candidate"
+      break
+    fi
+  done
+fi
+echo "converter: ${SOFFICE_BIN:-not found - page counts will be unverified}"
+
+step "1/2  fidelity: forced items, 1 page, text matches baseline"
+if node build-resume.js --only marle-hotel,melaundry,yomi,ig-ai-sorter,bouchique \
+    --max-bullets 9 --out out/fidelity-test.docx; then
+  node tests/check-regression.js text out/fidelity-test.docx tests/baseline/fidelity.txt \
+    || fail "docx text no longer matches tests/baseline/fidelity.txt"
+  page_check out/fidelity-test.docx out/fidelity-test.selection.json "fidelity build"
+else
+  fail "build-resume.js failed for the fidelity selection"
+fi
+
+step "2/2  ranking: cloud/devops tags put Yomi first, 1 page"
+if node build-resume.js --tags cloud,devops,typescript,cloudflare --out out/tags-test.docx; then
+  node tests/check-regression.js first out/tags-test.selection.json yomi \
+    || fail "a cloud/devops posting no longer ranks Yomi first"
+  page_check out/tags-test.docx out/tags-test.selection.json "tag build"
+else
+  fail "build-resume.js failed for the tag selection"
+fi
+
+printf '\n'
+if [ "$status" -eq 0 ]; then
+  echo "REGRESSION PASS"
+else
+  echo "REGRESSION FAIL"
+fi
+exit "$status"

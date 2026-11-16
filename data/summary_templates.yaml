@@ -1,0 +1,31 @@
+# Sentence templates for the composed summary (roadmap Phase 4).
+#
+# The composer may only fill these slots with text it can trace:
+#   {role}    role phrase from `roles` below (wording, not a claim)
+#   {skills}  skill names taken from the bank, filtered to the posting's musts
+#   {certs}   certificate group labels from the bank
+# and it inserts one proof sentence that is copied verbatim from a facts note.
+#
+# Static wording deliberately contains no numbers or skill names: every number
+# must come from a facts note, and every skill must exist in the bank, so
+# verify() has something real to check.
+
+limits:
+  max_sentences: 4
+  max_chars: 420
+
+sentences:
+  # {article} is filled from the role phrase ("an IT support", "a data analysis").
+  role: "Information Systems student seeking {article} {role} internship (OJT)."
+  skills: "Hands-on with {skills}."
+  certs: "Certified in {certs}."
+
+roles:
+  cloud-devops: "cloud and DevOps"
+  fullstack: "full-stack web development"
+  security: "cybersecurity"
+  data-ai: "data analysis"
+  it-support: "IT support"
+  admin-va: "administrative and virtual assistance"
+  qa: "software QA"
+  default: "technology"

@@ -1,0 +1,24 @@
+Data Analyst (Fresh Graduate)
+Sari-Sari Insights - Hybrid, Quezon City
+
+About us
+We help sari-sari store chains decide what to stock, using sales data from 900 stores.
+
+Responsibilities
+- Clean messy sales exports and build weekly reports in Excel.
+- Write SQL queries against our PostgreSQL warehouse.
+- Turn findings into simple charts for store owners.
+
+Requirements
+- Strong Excel skills, including pivot tables.
+- Working knowledge of SQL.
+- Basic Python for data cleaning with pandas.
+- Understanding of statistics such as averages and distributions.
+- Experience with a visualization tool such as Power BI or Tableau.
+
+Preferred qualifications
+- Exposure to ETL pipelines.
+- Familiarity with Jupyter notebooks.
+
+Benefits
+- Performance bonus and a transport allowance.

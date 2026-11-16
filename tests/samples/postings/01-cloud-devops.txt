@@ -1,0 +1,24 @@
+Cloud Infrastructure Intern (OJT)
+Northstar Cloud Services - Hybrid, Makati
+
+About us
+Northstar runs managed Kubernetes platforms for retail banks. We are a small platform team that automates everything and writes down what we learn.
+
+Responsibilities
+- Help maintain our Terraform modules and container images for internal services.
+- Support the team's CI/CD pipelines in GitHub Actions and keep deployment notes current.
+- Investigate alerts from our monitoring stack and document what you find.
+
+Requirements
+- Familiar with Linux administration and Git workflows.
+- Working knowledge of Docker and at least one cloud provider (AWS is what we use).
+- Basic Python or Bash scripting for automation tasks.
+- Understanding of networking fundamentals such as DNS and TCP/IP.
+
+Preferred qualifications
+- Exposure to Kubernetes or Cloudflare Workers.
+- Experience with Prometheus or Grafana dashboards.
+
+Benefits
+- Allowance, flexible hours, and a mentor for the whole internship.
+Northstar is an equal opportunity employer and welcomes applicants regardless of gender or background.

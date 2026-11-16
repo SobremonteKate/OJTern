@@ -1,0 +1,7 @@
+{
+  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "posting": "04-data-analyst.txt",
+  "role_type": "data-ai",
+  "must": ["excel", "sql", "python", "pandas", "statistics", "power-bi", "tableau"],
+  "nice": ["etl", "jupyter"]
+}

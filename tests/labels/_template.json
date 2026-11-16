@@ -1,0 +1,7 @@
+{
+  "_howto": "Copy to <posting-stem>.json and edit by hand. Keys starting with _ are ignored by the runner. role_type must be one of data/role_types.yaml (Phase 2). Skill ids are the ids from data/skills.yaml (Phase 1); until that exists, use lower-case names.",
+  "posting": "001-cloud-devops-intern.txt",
+  "role_type": "cloud-devops",
+  "must": ["cloudflare", "typescript", "git"],
+  "nice": ["docker", "kubernetes"]
+}

@@ -1,0 +1,18 @@
+# Roadmap section 7 dependency allowlist, pinned once so later phases never
+# install mid-phase (the tool must stay offline at runtime).
+#
+# Versions verified on this machine with Python 3.13.5 (the roadmap asks for
+# 3.11; only 3.13 is installed, and every wheel below is 3.13-ready).
+pytest==9.2.0
+PyYAML==6.0.3
+numpy==2.5.4
+scikit-learn==1.9.1
+RapidFuzz==3.14.6
+yake==0.7.3
+fastembed==0.9.1
+
+# Phase 7: the local API. uvicorn serves it on 127.0.0.1; httpx (already present)
+# is what FastAPI's TestClient uses for tests/test_api.py.
+fastapi==0.163.1
+uvicorn==0.54.0
+httpx==0.28.1

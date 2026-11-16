@@ -1,0 +1,178 @@
+# Role types (roadmap Phase 2).
+#
+# Each type is scored twice:
+#   lexicon    weighted dictionary skills found in the posting, plus phrasings
+#              that are not skills ("site reliability", "tier 1")
+#   zero-shot  cosine similarity between the posting and `description`
+# The two are blended; data/config.yaml holds the blend weights and the margin
+# below which the answer is reported as "mixed" instead of a guess.
+#
+# `skills` keys must exist in data/skills.yaml; tests check this.
+
+role_types:
+  - id: cloud-devops
+    name: Cloud / DevOps
+    description: "Build and operate cloud infrastructure, Linux servers, containers, CI/CD pipelines, monitoring and deployment automation."
+    skills:
+      cloudflare: 3
+      aws: 3
+      azure: 2
+      gcp: 2
+      docker: 2
+      kubernetes: 3
+      terraform: 3
+      ci-cd: 3
+      github-actions: 2
+      gitlab-ci: 2
+      jenkins: 2
+      linux-admin: 2
+      monitoring: 2
+      prometheus: 1
+      grafana: 1
+      infrastructure-as-code: 2
+      deployment: 1
+      serverless: 1
+      load-balancing: 1
+      observability: 1
+      incident-response: 1
+      networking: 1
+    terms: [devops, "site reliability", sre, "platform engineer", "infrastructure engineer", "cloud engineer", sysadmin, "systems administrator", "cloud operations"]
+
+  - id: fullstack
+    name: Full stack
+    description: "Build web applications end to end: front-end components, server-side APIs, databases and the styling that ties them together."
+    skills:
+      react: 3
+      nextjs: 3
+      typescript: 3
+      javascript: 3
+      nodejs: 3
+      php: 2
+      mysql: 2
+      postgresql: 2
+      rest-api: 2
+      vue: 2
+      angular: 2
+      svelte: 2
+      express: 2
+      laravel: 1
+      django: 1
+      graphql: 1
+      html: 1
+      css: 1
+      tailwind: 1
+      git: 1
+    terms: ["full stack", fullstack, "front end", frontend, "back end", backend, "web developer", "software engineer", "web application"]
+
+  - id: security
+    name: Security
+    description: "Protect systems and data: monitor threats, assess vulnerabilities, harden networks and respond to security incidents."
+    skills:
+      cybersecurity: 3
+      siem: 2
+      vulnerability-assessment: 2
+      firewall: 2
+      network-security: 2
+      penetration-testing: 2
+      encryption: 2
+      tls: 1
+      incident-response: 2
+      ids-ips: 2
+      threat-modeling: 2
+      malware-analysis: 2
+      digital-forensics: 1
+      soc-analysis: 2
+      access-control: 1
+      rbac: 1
+      compliance: 1
+      iso-27001: 1
+      nist: 1
+    terms: ["security analyst", "soc analyst", "information security", infosec, "security operations", "penetration tester", "threat hunter", "security engineer"]
+
+  - id: data-ai
+    name: Data / AI
+    description: "Turn data into decisions: query and clean datasets, build reports and dashboards, apply statistics and machine learning models."
+    skills:
+      sql: 2
+      python: 3
+      pandas: 2
+      excel: 2
+      statistics: 2
+      data-analysis: 3
+      data-visualization: 2
+      power-bi: 2
+      tableau: 2
+      etl: 2
+      machine-learning: 2
+      deep-learning: 1
+      nlp: 1
+      llm: 2
+      scikit-learn: 1
+      jupyter: 1
+      numpy: 1
+    terms: ["data analyst", "data scientist", "business intelligence", "machine learning", "data engineer", analytics, "reporting analyst"]
+
+  - id: it-support
+    name: IT support
+    description: "Keep end users working: resolve help desk tickets, manage Windows accounts and devices, and troubleshoot hardware and network problems."
+    skills:
+      help-desk: 3
+      ticketing: 2
+      windows: 2
+      active-directory: 2
+      office-365: 2
+      hardware-troubleshooting: 2
+      remote-support: 1
+      networking: 1
+      dhcp: 1
+      dns: 1
+      printer-support: 1
+      antivirus: 1
+      backup-recovery: 1
+      asset-management: 1
+      user-provisioning: 1
+      customer-support: 1
+      group-policy: 1
+    terms: ["it support", "help desk", "service desk", "desktop support", "technical support", "tier 1", "end user support"]
+    # "help desk" uses a space here; the matcher allows hyphen or space.
+
+  - id: admin-va
+    name: Admin / Virtual assistant
+    description: "Keep a business organized: manage calendars, email and records, enter data, handle confidential information and support customers."
+    skills:
+      data-entry: 2
+      calendar-management: 2
+      email-management: 2
+      records-management: 2
+      transcription: 1
+      bookkeeping: 2
+      invoicing: 1
+      crm: 1
+      google-workspace: 1
+      customer-support: 1
+      communication: 1
+      attention-to-detail: 1
+      confidentiality: 1
+      va-support: 3
+      travel-arrangements: 1
+      social-media-management: 1
+      canva: 1
+    terms: ["virtual assistant", "executive assistant", "administrative assistant", "office administrator", "admin support", "data entry clerk"]
+
+  - id: qa
+    name: QA / Testing
+    description: "Test software thoroughly: write and run test cases, automate checks, and report defects before users see them."
+    skills:
+      qa: 3
+      test-automation: 2
+      selenium: 2
+      cypress: 2
+      playwright: 2
+      jest: 1
+      pytest: 1
+      unit-testing: 1
+      integration-testing: 1
+      regression-testing: 1
+      load-testing: 1
+      tdd: 1
+    terms: ["quality assurance", "qa engineer", "test engineer", "manual tester", "automation tester", "software tester"]

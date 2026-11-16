@@ -1,0 +1,26 @@
+IT Support Associate
+BrightPath BPO - On-site, Cebu
+
+About us
+BrightPath supports 600 agents across three sites and keeps a two-hour ticket SLA.
+
+Duties
+- Handle Tier 1 tickets in our ticketing system and write fixes into the knowledge base.
+- Image and deploy laptops for new hires, including Windows updates.
+- Troubleshoot hardware, printers, and basic network connectivity issues.
+- Manage user accounts in Active Directory and Microsoft 365.
+
+Requirements
+- Experience with Windows 10 and Windows 11 desktops.
+- Familiarity with Active Directory and Group Policy.
+- Working knowledge of networking basics such as DHCP and DNS.
+- Strong customer service and communication skills.
+- Ability to document steps clearly.
+
+Nice to have
+- PowerShell scripting.
+- Experience with Jira.
+- CompTIA or Cisco certification.
+
+Benefits
+- Night differential, HMO on day one, and a shuttle service.

@@ -1,0 +1,24 @@
+Junior Full Stack Developer
+Kubo Digital - Remote (Philippines)
+
+About us
+Kubo builds booking tools for small tourism operators. Two developers, one designer, and a lot of customer interviews.
+
+Responsibilities
+- Build product features in React and Next.js, from component to API route.
+- Write and maintain TypeScript services on Node.js, backed by PostgreSQL.
+- Review pull requests and keep the Tailwind component library consistent.
+
+Requirements
+- 1+ year building web applications with React and TypeScript.
+- Comfortable with Node.js and REST APIs.
+- Experience with PostgreSQL or a similar relational database.
+- Working knowledge of Git and code review workflows.
+
+Nice to have
+- Familiarity with GraphQL.
+- Experience writing Jest tests.
+- Exposure to Tailwind CSS.
+
+Benefits
+- HMO, 13th month pay, and a learning budget.
