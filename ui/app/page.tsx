@@ -1,9 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 const API = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
 const STATUSES = ["saved", "applied", "oa_interview", "offer", "rejected"];
+const STATUS_LABELS: Record<string, string> = {
+  saved: "Saved",
+  applied: "Applied",
+  oa_interview: "Interview / test",
+  offer: "Offer",
+  rejected: "Rejected",
+};
+const ROLE_LABELS: Record<string, string> = {
+  "cloud-devops": "Cloud & DevOps",
+  fullstack: "Full-stack development",
+  security: "Cybersecurity",
+  "data-ai": "Data / AI",
+  "it-support": "IT support",
+  "admin-va": "Admin / virtual assistance",
+  qa: "Software QA",
+  mixed: "Mixed / unclear",
+  default: "General technology",
+};
 
 type Skill = { id: string; name: string; importance: string; evidence: string };
 type Missing = { id: string; name: string; evidence: string };
@@ -19,6 +37,14 @@ type Ranked = {
   bullet_variants?: Record<string, string>;
   bullets?: string[];
 };
+type SkillPlan = {
+  label: string;
+  before: string[];
+  items: string[];
+  matched: string[];
+  dropped: string[];
+  cap: number;
+};
 type Analysis = {
   skills: Skill[];
   tags: string[];
@@ -31,6 +57,7 @@ type Analysis = {
   must_total?: number;
   must_covered?: number;
   missing_skills?: Missing[];
+  skills_plan?: Record<string, SkillPlan>;
   provenance?: {
     summary: { text: string; source: Provenance }[];
     bank: Record<string, string>;
@@ -92,22 +119,61 @@ type ApplicationDetail = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API}${path}`, {
+      headers: { "Content-Type": "application/json" },
+      ...init,
+    });
+  } catch {
+    throw new Error(
+      "Can't reach the local app. Make sure the backend is running (see the “Not connected” note at the top), then try again.",
+    );
+  }
   if (!response.ok) {
     let detail = `${response.status} ${response.statusText}`;
     try {
       const body = await response.json();
       if (typeof body.detail === "string") detail = body.detail;
-      else if (body.detail) detail = JSON.stringify(body.detail);
+      else if (Array.isArray(body.detail)) {
+        detail = body.detail
+          .map((item: { msg?: string; loc?: unknown[] }) =>
+            item?.msg ? `${item.msg}` : JSON.stringify(item),
+          )
+          .join("; ");
+      } else if (body.detail) detail = JSON.stringify(body.detail);
     } catch {
       /* keep the status text */
     }
     throw new Error(detail);
   }
   return (await response.json()) as T;
+}
+
+function matchPercent(score: number): number {
+  return Math.max(0, Math.min(100, Math.round(score * 100)));
+}
+
+function Step({
+  number,
+  title,
+  lead,
+}: {
+  number: string;
+  title: string;
+  lead?: string;
+}) {
+  return (
+    <div className="step-head">
+      <span className="step-num" aria-hidden="true">
+        {number}
+      </span>
+      <div>
+        <h2>{title}</h2>
+        {lead && <p className="lead">{lead}</p>}
+      </div>
+    </div>
+  );
 }
 
 export default function Home() {
@@ -138,12 +204,15 @@ export default function Home() {
     { id: string; name: string; score: number; reason: string }[]
   >([]);
   const [suggestNote, setSuggestNote] = useState("");
+  const resultsRef = useRef<HTMLElement | null>(null);
+  const selectionRef = useRef<HTMLElement | null>(null);
+  const buildRef = useRef<HTMLElement | null>(null);
 
   const loadApplications = useCallback(async () => {
     try {
       setApplications(await request<Application[]>("/api/applications"));
     } catch {
-      /* the health dot already says whether the API is up */
+      /* the status pill already says whether the backend is up */
     }
   }, []);
 
@@ -152,19 +221,27 @@ export default function Home() {
       const result = await request<{ entries: AttestedEntry[] }>("/api/attest");
       setAttested(result.entries);
     } catch {
-      /* the panel stays empty while the API is down */
+      /* the panel stays empty while the backend is down */
     }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    request<{ ok: boolean }>("/api/health")
-      .then(() => !cancelled && setOnline(true))
-      .catch(() => !cancelled && setOnline(false));
-    loadApplications();
-    loadAttested();
+    const check = () =>
+      request<{ ok: boolean }>("/api/health")
+        .then(() => {
+          if (!cancelled) {
+            setOnline(true);
+            loadApplications();
+            loadAttested();
+          }
+        })
+        .catch(() => !cancelled && setOnline(false));
+    check();
+    const timer = window.setInterval(check, 5000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [loadApplications, loadAttested]);
 
@@ -222,7 +299,39 @@ export default function Home() {
     return payload;
   }
 
+  function scrollTo(ref: RefObject<HTMLElement | null>) {
+    window.requestAnimationFrame(() =>
+      ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }
+
+  function startOver() {
+    setText("");
+    setAnalysis(null);
+    setSelected([]);
+    setEdits({});
+    setCompany("");
+    setRole("");
+    setUrl("");
+    setEditing(null);
+    setPages(null);
+    setWarnings([]);
+    setAudit(null);
+    setKeywords(null);
+    setError("");
+    setNotice("");
+    setPhrase("");
+    setSuggestions([]);
+    setSuggestNote("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function analyzePosting() {
+    const trimmed = text.trim();
+    if (trimmed.length < 60) {
+      setError("That posting looks very short. Paste the whole job ad — duties plus requirements.");
+      return;
+    }
     setBusy("analyze");
     setError("");
     setNotice("");
@@ -244,6 +353,7 @@ export default function Home() {
       );
       setEdits({});
       setEditing(null);
+      scrollTo(resultsRef);
     } catch (caught) {
       setError((caught as Error).message);
     } finally {
@@ -278,8 +388,8 @@ export default function Home() {
       const names = result.added.map((item) => item.name);
       setNotice(
         names.length
-          ? `Added ${names.join(", ")} to your bank with today's date. Rebuild to show them in the PDF; Analyze again to refresh the summary.`
-          : "Those skills were already in your bank.",
+          ? `Added ${names.join(", ")} to your skills with today's date. Build the resume to include it, then press “Find my best projects” again to refresh the summary.`
+          : "You had already added that skill.",
       );
     } catch (caught) {
       setError((caught as Error).message);
@@ -301,7 +411,7 @@ export default function Home() {
       }>("/api/attest/suggest", { method: "POST", body: JSON.stringify({ text: query }) });
       setSuggestions(result.suggestions);
       if (!result.suggestions.length) {
-        setSuggestNote("No close dictionary entry — try the standard skill name.");
+        setSuggestNote("No close match — try the usual name for the skill.");
       }
     } catch (caught) {
       setError((caught as Error).message);
@@ -333,7 +443,7 @@ export default function Home() {
         return next;
       });
       await loadAttested();
-      setNotice(`Updated the wording for ${entry.name}.`);
+      setNotice(`Saved new wording for ${entry.name}.`);
     } catch (caught) {
       setError((caught as Error).message);
     } finally {
@@ -342,7 +452,11 @@ export default function Home() {
   }
 
   async function removeAttested(entry: AttestedEntry) {
-    if (!window.confirm(`Remove ${entry.name} from your bank? Future resumes will stop citing it.`)) {
+    if (
+      !window.confirm(
+        `Remove ${entry.name}? Future resumes will stop mentioning it. This cannot be undone.`,
+      )
+    ) {
       return;
     }
     setBusy(`remove-${entry.id}`);
@@ -355,7 +469,7 @@ export default function Home() {
         return next;
       });
       await loadAttested();
-      setNotice(`Removed ${entry.name} from your bank.`);
+      setNotice(`Removed ${entry.name}.`);
     } catch (caught) {
       setError((caught as Error).message);
     } finally {
@@ -366,11 +480,11 @@ export default function Home() {
   async function build() {
     if (!analysis) return;
     if (!company.trim() || !role.trim()) {
-      setError("Company and role are required before building.");
+      setError("Add the company and the job title first — they name the file and the application.");
       return;
     }
     if (!selected.length) {
-      setError("Pick at least one project.");
+      setError("Tick at least one project for the resume.");
       return;
     }
     setBusy("build");
@@ -379,28 +493,38 @@ export default function Home() {
     try {
       const body = { projects: selected, bullet_edits: changedEdits(), leave_slack: leaveSlack };
       const result = editing
-        ? await request<{ application: Application; pages: number | null; warnings?: string[]; docx?: string; audit?: Audit; keywords?: Keywords }>(
-            `/api/applications/${editing}/build`,
-            { method: "POST", body: JSON.stringify(body) },
-          )
-        : await request<{ application: Application; pages: number | null; warnings?: string[]; docx?: string; audit?: Audit; keywords?: Keywords }>(
-            "/api/apply",
-            {
-              method: "POST",
-              body: JSON.stringify({ text, method, company, role, url: url || null, ...body }),
-            },
-          );
+        ? await request<{
+            application: Application;
+            pages: number | null;
+            warnings?: string[];
+            docx?: string;
+            audit?: Audit;
+            keywords?: Keywords;
+          }>(`/api/applications/${editing}/build`, {
+            method: "POST",
+            body: JSON.stringify(body),
+          })
+        : await request<{
+            application: Application;
+            pages: number | null;
+            warnings?: string[];
+            docx?: string;
+            audit?: Audit;
+            keywords?: Keywords;
+          }>("/api/apply", {
+            method: "POST",
+            body: JSON.stringify({ text, method, company, role, url: url || null, ...body }),
+          });
 
-      const pageText = result.pages ? ` — ${result.pages} page${result.pages > 1 ? "s" : ""}` : "";
       const fileName = result.docx ? result.docx.split(/[\\/]/).pop() : "";
       setPages(result.pages ?? null);
       setWarnings(result.warnings ?? []);
       setAudit(result.audit ?? null);
       setKeywords(result.keywords ?? null);
       setNotice(
-        `Application #${result.application.id} ${editing ? "rebuilt" : "saved"}${pageText}` +
-          (fileName ? ` as ${fileName}` : "") +
-          ".",
+        `${editing ? "Resume rebuilt" : "Resume built"}${
+          result.pages ? ` — ${result.pages} page${result.pages > 1 ? "s" : ""}` : ""
+        }${fileName ? `, saved as ${fileName}` : ""}.`,
       );
 
       if (logOverride) {
@@ -412,7 +536,7 @@ export default function Home() {
               { method: "POST", body: JSON.stringify({ action: "order", ids: selected }) },
             );
             setNotice(
-              (previous) => `${previous} Logged ${logged.logged} preference pair(s) for tuning.`,
+              (previous) => `${previous} Noted ${logged.logged} preference(s) for ranking.`,
             );
           } catch {
             /* logging a preference is optional */
@@ -454,6 +578,8 @@ export default function Home() {
       setEdits(nextEdits);
       setEditing(application.id);
       setPages(null);
+      setAudit(null);
+      setKeywords(null);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (caught) {
       setError((caught as Error).message);
@@ -479,90 +605,153 @@ export default function Home() {
 
   const musts = (analysis?.skills ?? []).filter((skill) => skill.importance === "must");
   const nices = (analysis?.skills ?? []).filter((skill) => skill.importance === "nice");
+  const missingIds = new Set((analysis?.missing_skills ?? []).map((skill) => skill.id));
+  const backedMusts = musts.filter((skill) => !missingIds.has(skill.id));
+  const roleLabel = analysis?.role_type?.label
+    ? (ROLE_LABELS[analysis.role_type.label] ?? analysis.role_type.label)
+    : "unknown";
   const coveragePercent = Math.round((analysis?.coverage ?? 0) * 100);
   const currentApplication = applications.find((item) => item.id === editing) ?? null;
+  const planEntries = Object.values(analysis?.skills_plan ?? {});
 
   return (
     <main className="shell">
       <header className="top">
         <div>
           <h1>Resume tailor</h1>
-          <div className="tagline">
-            Offline · CPU only · every claim traces back to your bank
-          </div>
+          <p className="tagline">
+            One page, aimed at the job you want — built only from your own notes, on this computer.
+          </p>
         </div>
-        <div className="tagline">
-          <span className={`dot ${online ? "on" : ""}`} />
-          {online ? "API connected" : "API offline — start uvicorn on port 8000"}
-        </div>
+        <span className={`status ${online ? "ok" : "off"}`} role="status">
+          <span className="dot" />
+          {online ? "Ready" : "Not connected"}
+        </span>
       </header>
 
+      {!online && (
+        <section className="panel offline" aria-live="polite">
+          <h2>Starting the app</h2>
+          <p className="lead">
+            The page is open, but the part that does the work is not running. Open two terminals
+            in the <code>resume-tailor-starter</code> folder.
+          </p>
+          <p className="field">Terminal 1 — the engine</p>
+          <pre>.venv/Scripts/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000</pre>
+          <p className="field">Terminal 2 — this page</p>
+          <pre>cd ui &amp;&amp; npm run dev</pre>
+          <p className="small muted">
+            Then open <strong>http://127.0.0.1:3000</strong>. On macOS or Linux use{" "}
+            <code>.venv/bin/python</code> instead. This page checks again every few seconds.
+          </p>
+        </section>
+      )}
+
       <section className="panel">
-        <h2>1 · The posting</h2>
-        <label className="field" htmlFor="posting">
-          Paste the whole posting. Requirements and “preferred” sections are read literally.
+        <Step
+          number="1"
+          title="Paste the job posting"
+          lead="Open the job ad, select everything (Ctrl+A), copy it, and paste it here."
+        />
+        <label className="sr-only" htmlFor="posting">
+          The job posting
         </label>
         <textarea
           id="posting"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Paste the job posting here…"
+          placeholder="Paste the whole posting here — the duties and the requirements."
         />
         <div className="actions">
           <button
-            className="primary"
+            className="primary big"
             onClick={analyzePosting}
-            disabled={busy !== null || text.trim().length < 60}
+            disabled={busy !== null || !text.trim()}
           >
-            {busy === "analyze" ? "Analyzing…" : "Analyze posting"}
+            {busy === "analyze" ? "Reading the posting…" : "Find my best projects"}
           </button>
-          <label className="field" style={{ margin: 0, minWidth: 170 }}>
-            Role typing
-            <select value={method} onChange={(event) => setMethod(event.target.value)}>
-              <option value="blend">lexicon + embedding (blend)</option>
-              <option value="lexicon">lexicon only</option>
-              <option value="embedding">embedding only</option>
-            </select>
-          </label>
+          <span className="small muted">
+            Takes a few seconds. No internet, no account, nothing leaves this computer.
+          </span>
         </div>
-        {error && <div className="error">{error}</div>}
+        {analysis && (
+          <button className="link" onClick={startOver}>
+            Start over with a different posting
+          </button>
+        )}
+        <details className="more">
+          <summary>Advanced: how the job type is detected</summary>
+          <p className="small muted">
+            The default uses both the skill dictionary and the local language model. Switch it
+            only if the detected role looks wrong.
+          </p>
+          <label className="field" htmlFor="method">
+            Detection method
+          </label>
+          <select
+            id="method"
+            value={method}
+            onChange={(event) => setMethod(event.target.value)}
+            style={{ maxWidth: 320 }}
+          >
+            <option value="blend">Dictionary + language model (recommended)</option>
+            <option value="lexicon">Dictionary only</option>
+            <option value="embedding">Language model only</option>
+          </select>
+        </details>
+        {error && !analysis && <div className="error">{error}</div>}
       </section>
 
       {analysis && (
         <>
-          <section className="panel">
-            <h2>2 · What the posting asks for</h2>
-            <div className="actions" style={{ marginTop: 0, justifyContent: "space-between" }}>
-              <div>
-                <strong>{analysis.role_type?.label ?? "unknown role"}</strong>{" "}
-                <span className="muted small">
-                  margin {analysis.role_type?.margin?.toFixed(2)} · {analysis.role_type?.method}
+          <section className="panel" ref={resultsRef}>
+            <Step
+              number="2"
+              title="What this job asks for"
+              lead="We compare the posting with your project notes. Nothing is invented — every skill below is either backed by a note or listed as missing."
+            />
+            <div className="scorecard">
+              <div className="stat">
+                <span className="stat-value">
+                  {analysis.must_covered ?? 0}
+                  <span className="stat-of"> / {analysis.must_total ?? 0}</span>
                 </span>
+                <span className="stat-label">required skills your notes back up</span>
               </div>
-              <span className="small muted">
-                {analysis.must_covered}/{analysis.must_total} must-haves backed by the bank
-              </span>
+              <div className="stat">
+                <span className="stat-value">{coveragePercent}%</span>
+                <span className="stat-label">of the must-haves covered</span>
+              </div>
+              <div className="stat">
+                <span className="stat-value small-value">{roleLabel}</span>
+                <span className="stat-label">job type detected</span>
+              </div>
             </div>
-            <div className="bar">
+            <div className="bar" aria-hidden="true">
               <span style={{ width: `${coveragePercent}%` }} />
             </div>
-            <div className="small muted">{coveragePercent}% coverage of must-haves</div>
 
-            <div className="grid two" style={{ marginTop: 16 }}>
+            <div className="grid two" style={{ marginTop: 18 }}>
               <div>
-                <div className="field">Must have</div>
-                {musts.map((skill) => (
-                  <div key={skill.id} style={{ marginBottom: 8 }}>
+                <div className="field">You can back these up</div>
+                {backedMusts.map((skill) => (
+                  <div key={skill.id} className="skill-row">
                     <span className="chip">{skill.name}</span>{" "}
                     <span className="small muted">{skill.evidence}</span>
                   </div>
                 ))}
-                {!musts.length && <div className="small muted">none detected</div>}
+                {!backedMusts.length && (
+                  <div className="small muted">
+                    {musts.length
+                      ? "None of the must-haves yet — add the ones you really have below."
+                      : "none detected"}
+                  </div>
+                )}
               </div>
               <div>
                 <div className="field">Nice to have</div>
                 {nices.map((skill) => (
-                  <div key={skill.id} style={{ marginBottom: 8 }}>
+                  <div key={skill.id} className="skill-row">
                     <span className="chip muted">{skill.name}</span>{" "}
                     <span className="small muted">{skill.evidence}</span>
                   </div>
@@ -571,48 +760,49 @@ export default function Home() {
               </div>
             </div>
 
-            <div style={{ marginTop: 18 }}>
-              <div className="field">Missing — no bank note can back these up</div>
+            <div className="subsection">
+              <div className="field">Not in your notes yet</div>
+              <p className="small muted" style={{ marginTop: 0 }}>
+                These stay off the resume until you add them. Adding one records it with today's
+                date as your own claim, so every later resume can cite it.
+              </p>
               {(analysis.missing_skills ?? []).map((skill) => (
-                <div
-                  key={skill.id}
-                  style={{ marginBottom: 8, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}
-                >
-                  <span className="chip warn">{skill.name}</span>{" "}
-                  <span className="small muted" style={{ flex: "1 1 220px" }}>
-                    {skill.evidence}
-                  </span>
+                <div key={skill.id} className="missing-row">
+                  <span className="chip warn">{skill.name}</span>
+                  <span className="small muted missing-why">{skill.evidence}</span>
                   <button
                     className="link"
                     onClick={() => attestSkills([skill.id])}
                     disabled={busy !== null || !online}
                   >
-                    I have this — add to my bank
+                    I have this — add it
                   </button>
                 </div>
               ))}
-              {(analysis.missing_skills ?? []).length > 0 && (
+              {(analysis.missing_skills ?? []).length > 0 ? (
                 <div className="actions">
                   <button
-                    onClick={() => attestSkills((analysis.missing_skills ?? []).map((skill) => skill.id))}
+                    onClick={() =>
+                      attestSkills((analysis.missing_skills ?? []).map((skill) => skill.id))
+                    }
                     disabled={busy !== null || !online}
                   >
-                    Add all {(analysis.missing_skills ?? []).length} to my bank
+                    Add all {(analysis.missing_skills ?? []).length} — I have them
                   </button>
-                  <span className="small muted">
-                    Recorded with today's date as your own claim; every later resume can cite it.
-                  </span>
                 </div>
-              )}
-              {!(analysis.missing_skills ?? []).length && (
-                <div className="small muted">Nothing missing from the must-haves.</div>
+              ) : (
+                <div className="small muted">Nothing missing from the must-haves. </div>
               )}
             </div>
 
-            <div style={{ marginTop: 16, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
-              <div className="field">Or add a skill in your own words</div>
+            <div className="subsection">
+              <div className="field">A skill in your own words</div>
               <div className="actions" style={{ marginTop: 0 }}>
+                <label className="sr-only" htmlFor="phrase">
+                  Skill in your own words
+                </label>
                 <input
+                  id="phrase"
                   value={phrase}
                   onChange={(event) => setPhrase(event.target.value)}
                   onKeyDown={(event) => {
@@ -622,16 +812,16 @@ export default function Home() {
                   style={{ maxWidth: 340 }}
                 />
                 <button onClick={findSkills} disabled={busy !== null || phrase.trim().length < 2}>
-                  Find
+                  Find it
                 </button>
               </div>
               {suggestions.length > 0 && (
                 <div style={{ marginTop: 10 }}>
+                  <div className="small muted" style={{ marginBottom: 6 }}>
+                    Closest matches — pick one to add it. Nothing is added until you do.
+                  </div>
                   {suggestions.map((suggestion) => (
-                    <div
-                      key={suggestion.id}
-                      style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}
-                    >
+                    <div key={suggestion.id} className="suggestion-row">
                       <button
                         className="chip"
                         onClick={() => addSuggested(suggestion)}
@@ -639,55 +829,46 @@ export default function Home() {
                       >
                         Add {suggestion.name}
                       </button>
-                      <span className="small muted">
-                        {suggestion.id} · {suggestion.score.toFixed(2)} · {suggestion.reason}
-                      </span>
+                      <span className="small muted">{suggestion.reason}</span>
                     </div>
                   ))}
-                  <div className="small muted">Nothing is added until you pick one.</div>
                 </div>
               )}
               {suggestNote && <div className="small muted">{suggestNote}</div>}
             </div>
 
-            {(analysis.provenance?.skills ?? []).length > 0 && (
-              <div style={{ marginTop: 18 }}>
-                <div className="field">Skills lines in the PDF</div>
-                {(analysis.provenance?.skills ?? []).map((group) => (
-                  <div key={group.id} className="small" style={{ marginBottom: 4 }}>
-                    <span
-                      className="prov"
-                      data-source={analysis.provenance?.bank?.[group.id] ?? group.id}
-                    >
-                      {group.label}
-                    </span>
-                    <span className="muted"> — {group.items}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
             {analysis.summary && (
-              <div style={{ marginTop: 18 }}>
+              <div className="subsection">
                 <div className="field">
-                  Composed summary
+                  Summary paragraph — rewritten for this posting
                   <span className={`badge ${analysis.summary_checks?.passed ? "" : "fail"}`}>
-                    {analysis.summary_checks?.passed ? "verify passed" : "fallback summary"}
+                    {analysis.summary_checks?.passed ? "checked" : "using your saved summary"}
                   </span>
                 </div>
-                <p style={{ margin: "6px 0" }}>
+                <p className="summary-text">
                   {(analysis.provenance?.summary?.length
                     ? analysis.provenance.summary
-                    : [{ text: analysis.summary, source: { kind: "summary", label: "summary" } }]
+                    : [
+                        {
+                          text: analysis.summary,
+                          source: { kind: "summary", label: "summary" } as Provenance,
+                        },
+                      ]
                   ).map((segment, index) => (
                     <span
                       key={`${index}-${segment.text.slice(0, 12)}`}
                       className="prov"
                       data-source={segment.source?.label ?? "unknown source"}
+                      title={segment.source?.label ?? "unknown source"}
                     >
                       {segment.text}{" "}
                     </span>
                   ))}
+                </p>
+                <p className="small muted">
+                  This is put together fresh for each posting: your target role, one true sentence
+                  from your notes, and the skills this job asks for that you can back up. Hover a
+                  dotted phrase to see where it came from.
                 </p>
                 {!analysis.summary_checks?.passed &&
                   (analysis.summary_checks?.reasons ?? []).map((reason) => (
@@ -697,14 +878,48 @@ export default function Home() {
                   ))}
               </div>
             )}
+
+            {planEntries.length > 0 && (
+              <div className="subsection">
+                <div className="field">Skills lines in your resume</div>
+                {planEntries.map((group) => (
+                  <div key={group.label} className="small" style={{ marginBottom: 6 }}>
+                    <strong>{group.label}:</strong>{" "}
+                    <span className="muted">{group.items.join(", ")}</span>
+                  </div>
+                ))}
+                <p className="small muted" style={{ marginBottom: 0 }}>
+                  Ordered for this posting, at most {planEntries[0]?.cap ?? 7} per line. Items are
+                  only moved or dropped — your notes are never edited.
+                </p>
+              </div>
+            )}
+
+            <details className="more">
+              <summary>Advanced: how the posting was read</summary>
+              <p className="small muted">
+                Job type <strong>{roleLabel}</strong> (machine label {" "}
+                {analysis.role_type?.label ?? "unknown"}), confidence margin{" "}
+                {(analysis.role_type?.margin ?? 0).toFixed(2)}, method{" "}
+                {analysis.role_type?.method ?? "n/a"}.
+              </p>
+              <p className="small muted">
+                Tags found: {analysis.tags.length ? analysis.tags.join(", ") : "none"}.
+              </p>
+              {analysis.provenance?.bank && (
+                <p className="small muted">
+                  Notes used: {Object.keys(analysis.provenance.bank).length}.
+                </p>
+              )}
+            </details>
           </section>
 
-          <section className="panel">
-            <h2>3 · The selection</h2>
-            <div className="small muted" style={{ marginBottom: 12 }}>
-              Checked projects appear in the PDF in the order shown. Bullet text comes from your
-              bank; edit it here and the change applies only to this build.
-            </div>
+          <section className="panel" ref={selectionRef}>
+            <Step
+              number="3"
+              title="Choose what goes on the resume"
+              lead="The top four are ticked for you. Use the arrows to change the order — the resume follows it."
+            />
             {projects.map((project) => {
               const isSelected = selected.includes(project.id);
               return (
@@ -718,9 +933,8 @@ export default function Home() {
                       />
                       <strong>{project.title}</strong>
                     </label>
-                    <span className="score">
-                      {project.score.toFixed(3)} · skill {(project.features.skill ?? 0).toFixed(2)} ·
-                      semantic {(project.features.semantic ?? 0).toFixed(2)}
+                    <span className={`match ${matchPercent(project.score) >= 60 ? "strong" : ""}`}>
+                      {matchPercent(project.score)}% match
                     </span>
                   </div>
                   <div className="chips" style={{ marginTop: 8 }}>
@@ -731,7 +945,7 @@ export default function Home() {
                         </span>
                       ))
                     ) : (
-                      <span className="chip muted">no dictionary skills matched</span>
+                      <span className="chip muted">no matching dictionary skills</span>
                     )}
                   </div>
                   {project.top_sentence && (
@@ -739,6 +953,7 @@ export default function Home() {
                   )}
                   {isSelected && (
                     <div className="bullets">
+                      <div className="field">Wording — edit anything (this copy only)</div>
                       {bulletIndexes(project).map((index) => {
                         const candidate = (analysis.rephrase_candidates ?? []).find(
                           (item) => item.project_id === project.id && item.index === index,
@@ -749,24 +964,21 @@ export default function Home() {
                             <textarea
                               className="bullet"
                               rows={2}
+                              aria-label={`${project.title} bullet ${index + 1}`}
                               value={bulletValue(project, index)}
                               onChange={(event) => setBullet(project.id, index, event.target.value)}
                             />
-                            <div
-                              className="small muted"
-                              style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}
-                            >
+                            <div className="bullet-meta">
                               {source && (
-                                <span className="prov" data-source={source}>
-                                  from {source}
+                                <span className="prov" data-source={source} title={source}>
+                                  from your note
                                 </span>
                               )}
                               {candidate && (
-                                <span className="chip warn" title={candidate.reason}>
-                                  worth rephrasing
+                                <span className="small hint-text" title={candidate.reason}>
+                                  Worth a look: {candidate.reason}
                                 </span>
                               )}
-                              {candidate && <span>{candidate.reason}</span>}
                             </div>
                           </div>
                         );
@@ -779,17 +991,19 @@ export default function Home() {
                         className="icon"
                         onClick={() => move(project.id, -1)}
                         disabled={selected.indexOf(project.id) <= 0}
-                        title="Move earlier in the resume"
+                        title="Move up in the resume"
+                        aria-label={`Move ${project.title} up`}
                       >
-                        ↑
+                        ↑ Up
                       </button>
                       <button
                         className="icon"
                         onClick={() => move(project.id, 1)}
                         disabled={selected.indexOf(project.id) === selected.length - 1}
-                        title="Move later in the resume"
+                        title="Move down in the resume"
+                        aria-label={`Move ${project.title} down`}
                       >
-                        ↓
+                        ↓ Down
                       </button>
                     </div>
                   )}
@@ -798,29 +1012,45 @@ export default function Home() {
             })}
           </section>
 
-          <section className="panel">
-            <h2>4 · Build the resume</h2>
+          <section className="panel" ref={buildRef}>
+            <Step
+              number="4"
+              title="Build the resume"
+              lead="Name it, then build. You get a Word file and a PDF, checked line by line against your notes."
+            />
             <div className="grid three">
               <label className="field">
                 Company
-                <input value={company} onChange={(event) => setCompany(event.target.value)} />
+                <input
+                  value={company}
+                  onChange={(event) => setCompany(event.target.value)}
+                  placeholder="e.g. Northstar"
+                />
               </label>
               <label className="field">
-                Role
-                <input value={role} onChange={(event) => setRole(event.target.value)} />
+                Job title
+                <input
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                  placeholder="e.g. IT Support Intern"
+                />
               </label>
               <label className="field">
-                Posting URL (optional)
-                <input value={url} onChange={(event) => setUrl(event.target.value)} />
+                Posting link (optional)
+                <input
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder="https://…"
+                />
               </label>
             </div>
             <div className="actions">
-              <button className="primary" onClick={build} disabled={busy !== null}>
+              <button className="primary big" onClick={build} disabled={busy !== null}>
                 {busy === "build"
                   ? "Building…"
                   : editing
-                    ? `Rebuild application #${editing}`
-                    : "Build & log application"}
+                    ? "Save changes and rebuild"
+                    : "Build my resume"}
               </button>
               {editing && (
                 <button
@@ -828,31 +1058,61 @@ export default function Home() {
                     setEditing(null);
                     setNotice("");
                     setPages(null);
+                    setAudit(null);
+                    setKeywords(null);
+                    setWarnings([]);
                   }}
                 >
-                  Start a new application
+                  Start a new one
                 </button>
               )}
-              {pages !== null && <span className="small muted">{pages} page(s)</span>}
             </div>
-            <label className="checkline">
-              <input
-                type="checkbox"
-                checked={logOverride}
-                onChange={(event) => setLogOverride(event.target.checked)}
-              />
-              Log my selection as a correction, so ranking can learn from it
-            </label>
+
             <label className="checkline">
               <input
                 type="checkbox"
                 checked={leaveSlack}
                 onChange={(event) => setLeaveSlack(event.target.checked)}
               />
-              Leave slack for Word (trim one more item to avoid a spill)
+              Leave a little space at the bottom (safer if Word adds a line)
             </label>
+
+            {notice && (
+              <div className="success" aria-live="polite">
+                <strong>{notice}</strong>
+                {editing && currentApplication && (
+                  <div className="downloads">
+                    {currentApplication.has_docx ? (
+                      <a
+                        className="button primary"
+                        href={`${API}${currentApplication.docx_url}`}
+                        download
+                      >
+                        Download Word file
+                      </a>
+                    ) : (
+                      <span className="button disabled">Word file not found</span>
+                    )}
+                    {currentApplication.has_pdf ? (
+                      <a className="button" href={`${API}${currentApplication.pdf_url}`} download>
+                        Download PDF
+                      </a>
+                    ) : (
+                      <span className="button disabled">No PDF (LibreOffice not installed)</span>
+                    )}
+                  </div>
+                )}
+                {editing && (
+                  <p className="small muted" style={{ marginBottom: 0 }}>
+                    Files are also in <code>out/applications</code> inside the project folder.
+                  </p>
+                )}
+              </div>
+            )}
+
             {warnings.length > 0 && (
               <div className="warnbox">
+                <strong>Worth checking:</strong>
                 <ul>
                   {warnings.map((warning) => (
                     <li key={warning}>{warning}</li>
@@ -860,11 +1120,12 @@ export default function Home() {
                 </ul>
               </div>
             )}
+
             {keywords && keywords.must_total > 0 && (
-              <div style={{ marginTop: 12 }}>
+              <div className="subsection">
                 <div className="field">
-                  Must-have keywords in the PDF — {keywords.covered}/{keywords.must_total} (
-                  {Math.round(keywords.coverage * 100)}%)
+                  Required skills that reached the resume — {keywords.covered}/
+                  {keywords.must_total} ({Math.round(keywords.coverage * 100)}%)
                 </div>
                 <div className="chips">
                   {keywords.skills.map((row) => (
@@ -873,33 +1134,36 @@ export default function Home() {
                       className={`chip ${row.status === "missing" ? "warn" : row.status === "renamed" ? "muted" : ""}`}
                       title={
                         row.status === "renamed"
-                          ? `Posting said “${row.posting_term}”`
+                          ? `The posting says “${row.posting_term}”; your resume says “${row.found}”`
                           : row.status === "missing"
                             ? row.evidence
                             : row.context
                       }
                     >
                       {row.name}
-                      {row.status === "renamed" && row.found ? ` → “${row.found}”` : ""}
+                      {row.status === "renamed" && row.found ? ` (as “${row.found}”)` : ""}
                       {row.status === "missing" ? " · missing" : ""}
                     </span>
                   ))}
                 </div>
-                <div className="small muted" style={{ marginTop: 4 }}>
-                  Measurement only: this never adds a claim to the resume.
-                </div>
+                <p className="small muted">
+                  A check only — this never adds a skill to your resume.
+                </p>
               </div>
             )}
+
             {audit &&
               (audit.ok ? (
-                <div className="notice">
-                  Document audit passed: every number and skill in the PDF traces to your bank
-                  ({audit.checked.numbers ?? 0} numbers, {audit.checked.skills ?? 0} skill
-                  mentions checked).
+                <div className="success">
+                  <strong>Checked and clean.</strong> Every number and skill in the file traces
+                  back to one of your notes ({audit.checked.numbers ?? 0} numbers,{" "}
+                  {audit.checked.skills ?? 0} skill mentions).
                 </div>
               ) : (
                 <div className="warnbox">
-                  <strong>{audit.violations.length} claim(s) with no bank source:</strong>
+                  <strong>
+                    {audit.violations.length} line(s) could not be traced to your notes:
+                  </strong>
                   <ul>
                     {audit.violations.map((violation) => (
                       <li key={`${violation.kind}-${violation.value}-${violation.context}`}>
@@ -910,161 +1174,180 @@ export default function Home() {
                   </ul>
                 </div>
               ))}
-            {notice && <div className="notice">{notice}</div>}
+
+            <details className="more">
+              <summary>Advanced: help the ranking learn</summary>
+              <label className="checkline">
+                <input
+                  type="checkbox"
+                  checked={logOverride}
+                  onChange={(event) => setLogOverride(event.target.checked)}
+                />
+                Save my project choices as a correction, so ranking improves over time
+              </label>
+            </details>
+
             {error && <div className="error">{error}</div>}
-            {editing && currentApplication && (
-              <div className="actions">
-                <a href={`${API}${currentApplication.docx_url}`}>
-                  <button disabled={!currentApplication.has_docx}>Download .docx</button>
-                </a>
-                <a href={`${API}${currentApplication.pdf_url}`}>
-                  <button disabled={!currentApplication.has_pdf}>Download .pdf</button>
-                </a>
-              </div>
-            )}
           </section>
         </>
       )}
 
       <section className="panel">
-        <h2>Tracker</h2>
+        <h2>Your applications</h2>
+        <p className="lead">
+          Every build is saved here. Change the status as you hear back; the dates are for you.
+        </p>
         {applications.length === 0 ? (
-          <div className="small muted">No applications yet.</div>
+          <div className="empty">
+            Nothing yet. Build a resume above and it will appear here with its files.
+          </div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Company / role</th>
-                <th>Status</th>
-                <th>Coverage</th>
-                <th>Applied</th>
-                <th>Follow up</th>
-                <th>Files</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {applications.map((application) => (
-                <tr key={application.id}>
-                  <td className="score">{application.id}</td>
-                  <td>
-                    <strong>{application.company}</strong>
-                    <div className="small muted">{application.role}</div>
-                  </td>
-                  <td>
-                    <select
-                      value={application.status}
-                      onChange={(event) => updateStatus(application, event.target.value)}
-                    >
-                      {STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="score">
-                    {application.coverage !== null
-                      ? `${Math.round(application.coverage * 100)}%`
-                      : "—"}
-                  </td>
-                  <td className="score">{application.applied_at ?? "—"}</td>
-                  <td className="score">{application.follow_up_at ?? "—"}</td>
-                  <td className="small">
-                    {application.has_docx ? (
-                      <a href={`${API}${application.docx_url}`}>docx</a>
-                    ) : (
-                      <span className="muted">docx</span>
-                    )}{" "}
-                    ·{" "}
-                    {application.has_pdf ? (
-                      <a href={`${API}${application.pdf_url}`}>pdf</a>
-                    ) : (
-                      <span className="muted">pdf</span>
-                    )}
-                  </td>
-                  <td>
-                    <button
-                      className="icon"
-                      onClick={() => startEditing(application)}
-                      disabled={busy !== null}
-                    >
-                      {busy === `edit-${application.id}` ? "…" : "Edit"}
-                    </button>
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Company / role</th>
+                  <th>Status</th>
+                  <th>Score</th>
+                  <th>Applied</th>
+                  <th>Follow up</th>
+                  <th>Files</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {applications.map((application) => (
+                  <tr key={application.id}>
+                    <td className="score">{application.id}</td>
+                    <td>
+                      <strong>{application.company}</strong>
+                      <div className="small muted">{application.role}</div>
+                    </td>
+                    <td>
+                      <label className="sr-only" htmlFor={`status-${application.id}`}>
+                        Status for {application.company}
+                      </label>
+                      <select
+                        id={`status-${application.id}`}
+                        value={application.status}
+                        onChange={(event) => updateStatus(application, event.target.value)}
+                      >
+                        {STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {STATUS_LABELS[status]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="score">
+                      {application.coverage !== null
+                        ? `${Math.round(application.coverage * 100)}%`
+                        : "—"}
+                    </td>
+                    <td className="score">{application.applied_at ?? "—"}</td>
+                    <td className="score">{application.follow_up_at ?? "—"}</td>
+                    <td className="small">
+                      {application.has_docx ? (
+                        <a href={`${API}${application.docx_url}`}>Word</a>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}{" "}
+                      ·{" "}
+                      {application.has_pdf ? (
+                        <a href={`${API}${application.pdf_url}`}>PDF</a>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        onClick={() => startEditing(application)}
+                        disabled={busy !== null}
+                      >
+                        {busy === `edit-${application.id}` ? "Opening…" : "Open"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
       <section className="panel">
-        <h2>Skills you've claimed</h2>
-        <div className="small muted">
-          Newest first. Every entry was attested by you; removing one stops future resumes from
-          citing it, and the wording can still be corrected.
-        </div>
+        <h2>Skills you've added yourself</h2>
+        <p className="lead">
+          Anything you told the tool you have, newest first. Fix the wording, or remove it and no
+          future resume will mention it.
+        </p>
         {attested.length === 0 ? (
-          <div className="small muted" style={{ marginTop: 10 }}>
-            Nothing attested yet — missing skills can be added from the list above.
+          <div className="empty">
+            Nothing yet. Missing skills can be added from step 2 whenever you actually have them.
           </div>
         ) : (
-          <table style={{ marginTop: 10 }}>
-            <thead>
-              <tr>
-                <th>Claimed</th>
-                <th>Skill</th>
-                <th>Your wording</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {attested.map((entry) => {
-                const draft = claimDrafts[entry.id] ?? entry.claim;
-                return (
-                  <tr key={entry.id}>
-                    <td className="score">{entry.on || "—"}</td>
-                    <td>
-                      <strong>{entry.name}</strong>
-                      <div className="small muted">{entry.id}</div>
-                    </td>
-                    <td>
-                      <input
-                        value={draft}
-                        placeholder="(no wording saved)"
-                        onChange={(event) =>
-                          setClaimDrafts((previous) => ({
-                            ...previous,
-                            [entry.id]: event.target.value,
-                          }))
-                        }
-                      />
-                    </td>
-                    <td className="small" style={{ whiteSpace: "nowrap" }}>
-                      <button
-                        className="icon"
-                        onClick={() => saveClaim(entry)}
-                        disabled={busy !== null || draft === entry.claim}
-                      >
-                        {busy === `claim-${entry.id}` ? "…" : "Save"}
-                      </button>{" "}
-                      <button
-                        className="icon"
-                        onClick={() => removeAttested(entry)}
-                        disabled={busy !== null}
-                      >
-                        {busy === `remove-${entry.id}` ? "…" : "Remove"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Added</th>
+                  <th>Skill</th>
+                  <th>Your wording</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {attested.map((entry) => {
+                  const draft = claimDrafts[entry.id] ?? entry.claim;
+                  return (
+                    <tr key={entry.id}>
+                      <td className="score">{entry.on || "—"}</td>
+                      <td>
+                        <strong>{entry.name}</strong>
+                      </td>
+                      <td>
+                        <label className="sr-only" htmlFor={`claim-${entry.id}`}>
+                          Wording for {entry.name}
+                        </label>
+                        <input
+                          id={`claim-${entry.id}`}
+                          value={draft}
+                          placeholder="(no wording saved)"
+                          onChange={(event) =>
+                            setClaimDrafts((previous) => ({
+                              ...previous,
+                              [entry.id]: event.target.value,
+                            }))
+                          }
+                        />
+                      </td>
+                      <td className="row-actions">
+                        <button
+                          onClick={() => saveClaim(entry)}
+                          disabled={busy !== null || draft === entry.claim}
+                        >
+                          {busy === `claim-${entry.id}` ? "Saving…" : "Save"}
+                        </button>{" "}
+                        <button
+                          onClick={() => removeAttested(entry)}
+                          disabled={busy !== null}
+                        >
+                          {busy === `remove-${entry.id}` ? "Removing…" : "Remove"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
+
+      <footer className="foot">
+        Everything runs on this computer. No account, no cloud, no internet needed.
+      </footer>
     </main>
   );
 }

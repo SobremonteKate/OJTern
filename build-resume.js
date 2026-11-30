@@ -161,12 +161,22 @@ function render(sel, profile) {
 }
 
 // ---------- page check (LibreOffice -> PDF -> count) ----------
+// Synchronous pause: spawnSync has already returned, so a busy loop would just
+// burn a core while the converter finishes.
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 function toPdf(docxPath) {
   const soffice = process.env.SOFFICE_BIN || args.soffice || 'soffice';
   const pdf = docxPath.replace(/\.docx$/i, '.pdf');
   if (fs.existsSync(pdf)) fs.unlinkSync(pdf); // never trust a stale PDF from an earlier run
   const r = spawnSync(soffice, ['--headless', '--convert-to', 'pdf', '--outdir', path.dirname(docxPath), docxPath], { encoding: 'utf8' });
   if (r.error) return null; // LibreOffice not found
+  // On Windows soffice.exe is a launcher: it can exit before the PDF is written,
+  // so wait for the file instead of assuming the conversion already finished.
+  const deadline = Date.now() + 20000;
+  while (!fs.existsSync(pdf) && Date.now() < deadline) sleepSync(200);
   return fs.existsSync(pdf) ? pdf : null;
 }
 async function pageCount(pdfPath) {
@@ -214,7 +224,7 @@ function shrink(sel) {
       process.exit(1);
     }
     const pdf = toPdf(OUT);
-    if (!pdf) { console.warn('LibreOffice (soffice) not found — skipped the page-fit check. Set SOFFICE_BIN to its path.'); break; }
+    if (!pdf) { console.warn('LibreOffice (soffice) could not produce a PDF — skipped the page-fit check. Set SOFFICE_BIN to its path.'); break; }
     pages = await pageCount(pdf);
     if (pages <= MAX_PAGES) break;
     const step = shrink(sel);

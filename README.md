@@ -1,12 +1,61 @@
-# resume-tailor-starter
+# Resume tailor
 
-Pick items from your bank (Markdown notes), fill your own Word template, and keep it on one page.
+Paste a job posting, get a one-page resume aimed at it — built only from notes you wrote yourself.
 
-## Run it
-1. Install Node 18+ and LibreOffice (used to count pages).
-2. npm install
-3. node build-resume.js --tags react,cloud,typescript
-   Output: out/resume.docx, out/resume.pdf, out/resume.selection.json
+It runs entirely on your computer: no account, no cloud service, no AI API. Every number and skill
+in the finished Word file is checked against your notes, and anything the posting asks for that your
+notes cannot back up is listed as **missing** instead of being invented.
+
+## First-time setup
+
+Run everything from this folder (`resume-tailor-starter`).
+
+1. Install **Node 18+**, **Python 3.11+** and **LibreOffice** (LibreOffice is only used to count pages).
+2. Install the pieces:
+
+   ```bash
+   npm install
+   python -m venv .venv
+   .venv/Scripts/pip install -r requirements.txt      # Windows
+   # .venv/bin/pip install -r requirements.txt        # macOS / Linux
+   ```
+
+3. Copy `profile.example.json` to `profile.json` and fill in your contact details. It is git-ignored and Python never reads it.
+4. Download the local language model once — this is the only step that needs internet:
+
+   ```bash
+   .venv/Scripts/python -m tailor models --download
+   ```
+
+## Start the web app
+
+Open two terminals in this folder.
+
+Terminal 1 — the engine:
+
+```bash
+.venv/Scripts/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 2 — the page:
+
+```bash
+cd ui && npm install && npm run dev
+```
+
+Then open <http://127.0.0.1:3000>.
+
+The page walks through four steps: paste the posting, review what it asks for, tick the projects,
+build. It also keeps a simple application tracker and a list of skills you have added yourself.
+On macOS or Linux use `.venv/bin/python` instead of `.venv/Scripts/python`.
+
+## Command line (same engine, no browser)
+
+```bash
+node build-resume.js --tags react,cloud,typescript
+```
+
+Output: out/resume.docx, out/resume.pdf, out/resume.selection.json.
 
 If LibreOffice is not on your PATH, set SOFFICE_BIN, e.g.
 - Windows: C:\Program Files\LibreOffice\program\soffice.exe
@@ -79,7 +128,7 @@ Endpoints: `POST /api/analyze`, `POST /api/apply`, `POST /api/attest`, `POST /ap
 
 ## Where things live
 - template/resume_template.docx — your resume layout with {tags}. Edit the look in Word; keep the tags intact. Lines like {#projects} and {/projects} are loop markers and disappear on render.
-- vault/bank/ — one note per project, job, certificate group, skill group, and summary variant. Tags and weight drive selection. Open vault/ in Obsidian.
+- vault/bank/ — one note per project, job, certificate group, skill group, and summary variant. Tags and weight drive selection. Open vault/ in Obsidian. Your notes and attestations stay private: `vault/` is git-ignored, as are `profile.json`, `out/` and the model files, so a clone of this repo contains the tool but none of your personal data.
 - vault/project/ — spec, schema, decisions, backlog (context for you and your AI).
 - profile.json — contact details. Git-ignored. Never send it to an LLM.
 

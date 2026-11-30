@@ -15,6 +15,7 @@ vault/
 
 # Phase 7: Next.js build output
 ui/.next/
+ui/tsconfig.tsbuildinfo
 
 # Phase 2: model files and the embedding cache are rebuildable, never committed
 .models/
