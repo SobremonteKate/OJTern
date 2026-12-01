@@ -94,6 +94,9 @@ def build_analysis(posting_text: str, options: Options | None = None) -> dict:
 
     role_typer = None if options.no_role else RoleTyper.load(embedder=embedder)
     analysis = analyze_posting(posting_text, taxonomy, role_typer=role_typer, method=options.method)
+    # Record which bank produced this analysis: rebuilding an application later
+    # needs the same notes, including a bank imported from an uploaded resume.
+    analysis["bank"] = relative_to_root(Path(options.bank))
 
     if notes:
         config = load_rank_config()
@@ -280,7 +283,19 @@ def build_documents(
     analysis_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     docx_path = out_dir / f"{stem}.docx"
-    command = ["node", str(BUILD_SCRIPT), "--analysis", str(analysis_path), "--out", str(docx_path)]
+    # The renderer must read the same notes the analysis ranked, including a
+    # bank imported from an uploaded resume.
+    bank_path = Path(bank_dir) if bank_dir else ROOT / "vault" / "bank"
+    command = [
+        "node",
+        str(BUILD_SCRIPT),
+        "--analysis",
+        str(analysis_path),
+        "--out",
+        str(docx_path),
+        "--bank",
+        str(bank_path),
+    ]
     if project_ids:
         command += ["--only", ",".join(project_ids)]
     if company and role:
@@ -313,7 +328,7 @@ def build_documents(
 
     # Whole-document audit: the summary has verify(); this checks everything
     # else that actually reached the file, including hand-edited bullets.
-    notes = load_bank(Path(bank_dir) if bank_dir else ROOT / "vault" / "bank")
+    notes = load_bank(bank_path)
     segments = (payload.get("provenance") or {}).get("summary") or []
     taxonomy = Taxonomy.load(DEFAULT_SKILLS_PATH)
     try:

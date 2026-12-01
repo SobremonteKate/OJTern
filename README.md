@@ -20,7 +20,7 @@ Run everything from this folder (`resume-tailor-starter`).
    # .venv/bin/pip install -r requirements.txt        # macOS / Linux
    ```
 
-3. Copy `profile.example.json` to `profile.json` and fill in your contact details. It is git-ignored and Python never reads it.
+3. Contact details: the app fills `profile.json` from your uploaded resume the first time, when that file does not exist yet. To set them by hand instead, copy `profile.example.json` to `profile.json`. It is git-ignored and Python never reads it.
 4. Download the local language model once — this is the only step that needs internet:
 
    ```bash
@@ -45,9 +45,19 @@ cd ui && npm install && npm run dev
 
 Then open <http://127.0.0.1:3000>.
 
-The page walks through four steps: paste the posting, review what it asks for, tick the projects,
-build. It also keeps a simple application tracker and a list of skills you have added yourself.
-On macOS or Linux use `.venv/bin/python` instead of `.venv/Scripts/python`.
+The page walks through five steps: upload your resume, paste the posting, review what it asks for,
+tick the projects, build. It also keeps a simple application tracker and a list of skills you have
+added yourself. On macOS or Linux use `.venv/bin/python` instead of `.venv/Scripts/python`.
+
+### Uploading the resume you already have
+
+The first step reads a `.docx` (or `.txt` / `.md`) and writes one note per section into
+`vault/bank-imported/<your-name>/`: the summary, jobs, projects, education, skill groups and
+certifications. Text is copied exactly as written, never paraphrased. That folder is separate from
+`vault/bank`, so hand-written notes are never touched, and uploading the same resume again replaces
+only its imported folder. PDFs are not read directly — save the PDF as `.docx` in Word first, or
+paste its text into a `.txt` file. Uploading is local: the file goes to the app on `127.0.0.1` and
+nowhere else.
 
 ## Command line (same engine, no browser)
 
@@ -119,7 +129,7 @@ The UI shows the same list in **Skills you've claimed**: newest first, each row 
 wording (Save) and Remove. Removing the last entry deletes `attested.md`, so an empty
 "Additional" group can never appear in the resume.
 
-Endpoints: `POST /api/analyze`, `POST /api/apply`, `POST /api/attest`, `POST /api/attest/suggest`,
+Endpoints: `POST /api/import` (a resume upload, base64 JSON), `POST /api/analyze`, `POST /api/apply`, `POST /api/attest`, `POST /api/attest/suggest`,
 `GET /api/applications`,
 `GET /api/applications/{id}`, `PATCH /api/applications/{id}/status`,
 `POST /api/applications/{id}/build` (rebuild with a new selection or edited bullets) and
@@ -127,6 +137,7 @@ Endpoints: `POST /api/analyze`, `POST /api/apply`, `POST /api/attest`, `POST /ap
 `http://127.0.0.1:8000/docs` has the generated schema.
 
 ## Where things live
+- vault/bank-imported/ — notes generated from a resume you uploaded in the app (git-ignored, replaced on re-upload).
 - template/resume_template.docx — your resume layout with {tags}. Edit the look in Word; keep the tags intact. Lines like {#projects} and {/projects} are loop markers and disappear on render.
 - vault/bank/ — one note per project, job, certificate group, skill group, and summary variant. Tags and weight drive selection. Open vault/ in Obsidian. Your notes and attestations stay private: `vault/` is git-ignored, as are `profile.json`, `out/` and the model files, so a clone of this repo contains the tool but none of your personal data.
 - vault/project/ — spec, schema, decisions, backlog (context for you and your AI).

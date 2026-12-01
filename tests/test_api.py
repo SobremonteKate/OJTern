@@ -4,6 +4,7 @@ Building a resume shells out to node (and LibreOffice for the PDF), so the tests
 that apply are slower than the rest of the suite; everything else is fast.
 """
 
+import base64
 import json
 import zipfile
 from pathlib import Path
@@ -23,6 +24,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(api_main, "TRACKER_DB", tmp_path / "tracker.db")
     monkeypatch.setattr(api_main, "FEEDBACK_DB", tmp_path / "feedback.db")
     monkeypatch.setattr(api_main, "ATTEST_PATH", tmp_path / "attested.md")
+    monkeypatch.setattr(api_main, "IMPORT_DIR", tmp_path / "imports")
+    monkeypatch.setattr(api_main, "PROFILE_PATH", tmp_path / "profile.json")
     return TestClient(api_main.app)
 
 
@@ -54,6 +57,69 @@ def test_health(client):
     body = client.get("/api/health").json()
     assert body["ok"] is True and body["offline"] is True
     assert body["bank_notes"] > 0
+
+
+RESUME_TEXT = """Jane Dela Cruz
+jane@example.com | github.com/janedc
+
+SUMMARY
+Information Systems student building web apps.
+
+PROJECTS
+Booking App | React, Node.js
+- Built a booking flow with role-based access control.
+- Deployed on Cloudflare Workers.
+
+SKILLS
+Languages: JavaScript, TypeScript
+Cloud: Cloudflare Workers
+"""
+
+
+def test_import_then_analyze_with_the_imported_bank(client):
+    imported = client.post(
+        "/api/import",
+        json={
+            "filename": "jane.txt",
+            "content_base64": base64.b64encode(RESUME_TEXT.encode("utf-8")).decode("ascii"),
+        },
+    )
+    assert imported.status_code == 200, imported.text
+    body = imported.json()
+    assert body["counts"]["projects"] == 1
+    assert body["profile_written"] is True
+    assert body["contact"]["email"] == "jane@example.com"
+
+    analyzed = client.post(
+        "/api/analyze",
+        json={"text": POSTING, "method": "lexicon", "bank": body["bank"]},
+    )
+    assert analyzed.status_code == 200, analyzed.text
+    analysis = analyzed.json()
+    assert analysis["bank"] == body["bank"]
+    projects = [entry for entry in analysis["ranking"] if entry["type"] == "project"]
+    assert [entry["id"] for entry in projects] == ["booking-app"]
+    assert projects[0]["bullets"]
+
+
+def test_import_rejects_a_pdf_with_a_readable_message(client):
+    response = client.post(
+        "/api/import",
+        json={
+            "filename": "resume.pdf",
+            "content_base64": base64.b64encode(b"%PDF-1.4").decode("ascii"),
+        },
+    )
+    assert response.status_code == 400
+    assert "Save As" in response.json()["detail"]
+
+
+def test_analyze_refuses_a_bank_outside_the_vault(client):
+    response = client.post(
+        "/api/analyze",
+        json={"text": POSTING, "method": "lexicon", "bank": "C:/Windows"},
+    )
+    assert response.status_code == 400
 
 
 def test_analyze_returns_reviewable_selection(client):

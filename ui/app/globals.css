@@ -487,6 +487,13 @@ button.icon {
   line-height: 1.6;
 }
 
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 /* ---------- projects ---------- */
 
 .project {

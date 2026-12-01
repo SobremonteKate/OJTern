@@ -278,6 +278,7 @@ def apply_command(args: argparse.Namespace) -> int:
             company=args.company,
             role=args.role,
             leave_slack=args.leave_slack,
+            bank_dir=Path(args.bank),
         )
     except (BuildError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)

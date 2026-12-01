@@ -17,6 +17,7 @@
  *   --max-projects N    default 4        --max-bullets N   default 3 per project
  *   --max-pages N       default 1        --out path        default out/resume.docx
  *   --vault dir         default ./vault  --soffice path    or set SOFFICE_BIN
+ *   --bank dir          bank folder, default <vault>/bank (imported resumes use their own)
  *   --company name --role title         propose a recruiter-friendly fileBase
  *   --leave-slack                       trim one more item so Word has room
  *
@@ -33,6 +34,9 @@ const { PDFDocument } = require('pdf-lib');
 const ROOT = __dirname;
 const args = parseArgs(process.argv.slice(2));
 const VAULT = path.resolve(ROOT, args.vault || 'vault');
+// A bank imported from an uploaded resume lives outside vault/bank, so the
+// folder is explicit instead of always following --vault.
+const BANK = path.resolve(ROOT, args.bank || path.join(VAULT, 'bank'));
 const TEMPLATE = path.join(ROOT, 'template', 'resume_template.docx');
 const OUT = path.resolve(ROOT, args.out || 'out/resume.docx');
 const MAX_PAGES = Number(args['max-pages'] || 1);
@@ -67,7 +71,7 @@ function buildFileBase(profile, options) {
 
 // ---------- load the bank ----------
 function loadDir(sub) {
-  const dir = path.join(VAULT, 'bank', sub);
+  const dir = path.join(BANK, sub);
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => {
     const { data, content } = matter(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -171,13 +175,18 @@ function toPdf(docxPath) {
   const soffice = process.env.SOFFICE_BIN || args.soffice || 'soffice';
   const pdf = docxPath.replace(/\.docx$/i, '.pdf');
   if (fs.existsSync(pdf)) fs.unlinkSync(pdf); // never trust a stale PDF from an earlier run
-  const r = spawnSync(soffice, ['--headless', '--convert-to', 'pdf', '--outdir', path.dirname(docxPath), docxPath], { encoding: 'utf8' });
-  if (r.error) return null; // LibreOffice not found
+
   // On Windows soffice.exe is a launcher: it can exit before the PDF is written,
   // so wait for the file instead of assuming the conversion already finished.
-  const deadline = Date.now() + 20000;
-  while (!fs.existsSync(pdf) && Date.now() < deadline) sleepSync(200);
-  return fs.existsSync(pdf) ? pdf : null;
+  // One retry covers a launcher that hands off to a shutting-down instance.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = spawnSync(soffice, ['--headless', '--convert-to', 'pdf', '--outdir', path.dirname(docxPath), docxPath], { encoding: 'utf8' });
+    if (r.error) return null; // LibreOffice not found
+    const deadline = Date.now() + 15000;
+    while (!fs.existsSync(pdf) && Date.now() < deadline) sleepSync(200);
+    if (fs.existsSync(pdf)) return pdf;
+  }
+  return null;
 }
 async function pageCount(pdfPath) {
   return (await PDFDocument.load(fs.readFileSync(pdfPath))).getPageCount();

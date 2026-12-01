@@ -181,6 +181,43 @@ def compose_summary(
         cert_labels = [label for label in cert_labels if label.lower() not in spoken]
 
     facts = list(facts if facts is not None else load_facts(notes))
+
+    # No facts note means no proof sentence, and the role templates describe one
+    # student's situation. Reusing them for someone else's uploaded resume would
+    # put words in their mouth, so use their own summary note verbatim (or no
+    # summary at all) instead of composing one.
+    if not facts:
+        fallback = _base_summary(notes, posting_tags)
+        fallback_text = str(fallback.data.get("text") or "").strip() if fallback else ""
+        if fallback_text and fallback:
+            source = {
+                "kind": "summary",
+                "id": fallback.id,
+                "label": f"summary note {fallback.id}",
+            }
+            return ComposedSummary(
+                text=fallback_text,
+                source=f"base-summary:{fallback.id}",
+                checks={
+                    "passed": True,
+                    "reasons": [],
+                    "used": {"fact": None, "skills": [], "cert_groups": []},
+                    "mode": "summary-note",
+                },
+                segments=(({"text": fallback_text, "source": source}),),
+            )
+        return ComposedSummary(
+            text="",
+            source="none",
+            checks={
+                "passed": True,
+                "reasons": [],
+                "used": {"fact": None, "skills": [], "cert_groups": []},
+                "mode": "no-facts",
+            },
+            segments=(),
+        )
+
     # If a certificate sentence already lists the certifications, do not also
     # quote a certification claim as the proof sentence.
     proof_candidates = facts

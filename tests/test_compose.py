@@ -99,6 +99,32 @@ def test_composed_summary_is_traceable(notes, taxonomy):
     assert len(result.text) <= 420
 
 
+def test_a_bank_without_facts_uses_its_own_summary(tmp_path, taxonomy):
+    bank = tmp_path / "bank"
+    (bank / "summary").mkdir(parents=True)
+    (bank / "summary" / "base.md").write_text(SUMMARY_NOTE, encoding="utf-8")
+    (bank / "skills").mkdir()
+    (bank / "skills" / "core.md").write_text(SKILLS_NOTE, encoding="utf-8")
+    notes = load_bank(bank)
+
+    result = compose_summary(ANALYSIS, notes, taxonomy)
+    assert result.source == "base-summary:base"
+    assert result.text == "Base summary text kept as the fallback."
+    assert result.checks["passed"] is True
+    assert result.checks["mode"] == "summary-note"
+
+
+def test_a_bank_without_facts_or_summary_composes_nothing(tmp_path, taxonomy):
+    bank = tmp_path / "bank"
+    (bank / "skills").mkdir(parents=True)
+    (bank / "skills" / "core.md").write_text(SKILLS_NOTE, encoding="utf-8")
+
+    result = compose_summary(ANALYSIS, load_bank(bank), taxonomy)
+    assert result.source == "none"
+    assert result.text == ""
+    assert result.checks["mode"] == "no-facts"
+
+
 def test_limits_are_respected(notes, taxonomy):
     result = compose_summary(ANALYSIS, notes, taxonomy)
     sentences = [part for part in result.text.split(". ") if part.strip()]

@@ -13,6 +13,8 @@ TAILOR_TRACKER_DB and TAILOR_FEEDBACK_DB.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 from functools import lru_cache
@@ -30,6 +32,7 @@ from tailor.attest import attest as attest_skills
 from tailor.attest import remove_skill, sorted_entries, suggest_skills, update_entry
 from tailor.bank import load_bank
 from tailor.deadnotes import dead_notes
+from tailor.import_resume import import_resume, profile_from
 from tailor.pipeline import (
     ROOT,
     BuildError,
@@ -46,6 +49,9 @@ OUT_DIR = Path(os.environ.get("TAILOR_OUT_DIR", str(ROOT / "out" / "applications
 TRACKER_DB = Path(os.environ.get("TAILOR_TRACKER_DB", str(tracker.DEFAULT_DB)))
 FEEDBACK_DB = Path(os.environ.get("TAILOR_FEEDBACK_DB", str(feedback.DEFAULT_FEEDBACK_DB)))
 ATTEST_PATH = Path(os.environ.get("TAILOR_ATTEST_PATH", str(DEFAULT_ATTESTED_PATH)))
+IMPORT_DIR = Path(os.environ.get("TAILOR_IMPORT_DIR", str(ROOT / "vault" / "bank-imported")))
+PROFILE_PATH = Path(os.environ.get("TAILOR_PROFILE_PATH", str(ROOT / "profile.json")))
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 UI_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
@@ -71,6 +77,9 @@ app.add_middleware(
 class AnalyzeRequest(BaseModel):
     text: str = Field(min_length=60, description="full posting text")
     method: str = Field(default="blend", pattern="^(lexicon|embedding|blend)$")
+    bank: str | None = Field(
+        default=None, description="bank folder; omit for vault/bank"
+    )
 
 
 class ApplyRequest(AnalyzeRequest):
@@ -94,6 +103,11 @@ class AttestUpdateRequest(BaseModel):
 
 class SuggestRequest(BaseModel):
     text: str = Field(min_length=2, max_length=160)
+
+
+class ImportRequest(BaseModel):
+    filename: str = Field(min_length=3, max_length=200)
+    content_base64: str = Field(min_length=4)
 
 
 class AttestRequest(BaseModel):
@@ -131,21 +145,39 @@ def _connect():
     return tracker.connect(TRACKER_DB)
 
 
-def _analyze(text: str, method: str) -> dict:
+def _bank_path(raw: str | None) -> Path:
+    """A bank folder the app is allowed to read: the vault or an imported bank."""
+    bank = Path(raw) if raw else ROOT / "vault" / "bank"
+    if not bank.is_absolute():
+        bank = ROOT / bank
+    bank = bank.resolve()
+    allowed = [(ROOT / "vault").resolve(), Path(IMPORT_DIR).resolve()]
+    if not any(root == bank or root in bank.parents for root in allowed):
+        raise HTTPException(status_code=400, detail="bank must be inside the vault folder")
+    if not bank.is_dir():
+        raise HTTPException(
+            status_code=400,
+            detail="that bank folder no longer exists — upload the resume again",
+        )
+    return bank
+
+
+def _analyze(text: str, method: str, bank: str | None = None) -> dict:
+    path = _bank_path(bank)
     try:
-        return _with_bullets(build_analysis(text, Options(method=method)))
+        return _with_bullets(build_analysis(text, Options(method=method, bank=path)), path)
     except ModelMissing as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
 
-@lru_cache(maxsize=1)
-def _bank_bullets() -> dict[str, list[str]]:
+@lru_cache(maxsize=8)
+def _bank_bullets(bank: str) -> dict[str, list[str]]:
     """Bullet text per note, so the UI can show and edit what the renderer will use."""
-    return {note.id: list(note.bullets) for note in load_bank(ROOT / "vault" / "bank")}
+    return {note.id: list(note.bullets) for note in load_bank(Path(bank))}
 
 
-def _with_bullets(analysis: dict) -> dict:
-    bullets = _bank_bullets()
+def _with_bullets(analysis: dict, bank: Path) -> dict:
+    bullets = _bank_bullets(str(bank))
     for entry in analysis.get("ranking") or []:
         if entry.get("type") == "project":
             entry["bullets"] = bullets.get(entry["id"], [])
@@ -206,7 +238,38 @@ def health() -> dict:
 
 @app.post("/api/analyze")
 def analyze_endpoint(request: AnalyzeRequest) -> dict:
-    return _analyze(request.text, request.method)
+    return _analyze(request.text, request.method, request.bank)
+
+
+@app.post("/api/import")
+def import_endpoint(request: ImportRequest) -> dict:
+    """Turn an uploaded resume into notes, so the tool works without a hand-built vault."""
+    try:
+        data = base64.b64decode(request.content_base64, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise HTTPException(status_code=400, detail="the upload could not be read") from error
+    if not data:
+        raise HTTPException(status_code=400, detail="the uploaded file is empty")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="upload a resume under 8 MB")
+    try:
+        parsed, bank_dir, counts, profile_written = import_resume(
+            request.filename,
+            data,
+            bank_root=IMPORT_DIR,
+            profile_path=PROFILE_PATH,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    _bank_bullets.cache_clear()
+    return {
+        "name": parsed.name,
+        "bank": relative_to_root(bank_dir),
+        "counts": counts,
+        "contact": profile_from(parsed),
+        "profile_written": profile_written,
+        "warnings": parsed.warnings,
+    }
 
 
 @app.get("/api/bank/deadnotes")
@@ -273,7 +336,8 @@ def attest_endpoint(request: AttestRequest) -> dict:
 
 @app.post("/api/apply")
 def apply_endpoint(request: ApplyRequest) -> dict:
-    analysis = _analyze(request.text, request.method)
+    bank = _bank_path(request.bank)
+    analysis = _analyze(request.text, request.method, request.bank)
     stem = slugify(f"{request.company}-{request.role}")
     try:
         built = build_documents(
@@ -285,6 +349,7 @@ def apply_endpoint(request: ApplyRequest) -> dict:
             company=request.company,
             role=request.role,
             leave_slack=request.leave_slack,
+            bank_dir=bank,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
@@ -332,9 +397,13 @@ def applications_endpoint(status: str | None = None) -> list[dict]:
 def application_endpoint(application_id: int) -> dict:
     row = _require_row(_connect(), application_id)
     analysis = _load_json(row["extracted_json"])
+    try:
+        bank = _bank_path(analysis.get("bank"))
+    except HTTPException:
+        bank = _bank_path(None)  # the imported bank was deleted; fall back
     return {
         "application": _application_payload(row),
-        "analysis": _with_bullets(analysis),
+        "analysis": _with_bullets(analysis, bank),
         "selection": _load_json(row["selection_json"]),
     }
 
@@ -358,6 +427,10 @@ def rebuild_endpoint(application_id: int, request: BuildRequest) -> dict:
     analysis = _load_json(row["extracted_json"])
     if not analysis:
         raise HTTPException(status_code=400, detail="this application has no stored analysis")
+    try:
+        bank = _bank_path(analysis.get("bank"))
+    except HTTPException:
+        bank = _bank_path(None)
 
     try:
         built = build_documents(
@@ -370,6 +443,7 @@ def rebuild_endpoint(application_id: int, request: BuildRequest) -> dict:
             role=row["role"],
             leave_slack=request.leave_slack,
             allow_overwrite=True,
+            bank_dir=bank,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

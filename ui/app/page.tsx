@@ -112,6 +112,14 @@ type Keywords = {
   skills: KeywordRow[];
 };
 type AttestedEntry = { id: string; name: string; on: string; claim: string };
+type ImportResult = {
+  name: string;
+  bank: string;
+  counts: Record<string, number>;
+  contact: Record<string, string>;
+  profile_written: boolean;
+  warnings: string[];
+};
 type ApplicationDetail = {
   application: Application;
   analysis: Analysis;
@@ -152,6 +160,31 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 function matchPercent(score: number): number {
   return Math.max(0, Math.min(100, Math.round(score * 100)));
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      resolve(result.includes(",") ? result.slice(result.indexOf(",") + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("That file could not be read."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function describeCounts(counts: Record<string, number>): string {
+  const parts: string[] = [];
+  const add = (value: number | undefined, one: string, many: string) => {
+    if (value) parts.push(`${value} ${value === 1 ? one : many}`);
+  };
+  add(counts.experience, "job", "jobs");
+  add(counts.projects, "project", "projects");
+  add(counts.education, "education entry", "education entries");
+  add(counts.skills, "skill group", "skill groups");
+  add(counts.certs, "certification group", "certification groups");
+  return parts.length ? `Found ${parts.join(" · ")}.` : "No sections were found.";
 }
 
 function Step({
@@ -204,9 +237,15 @@ export default function Home() {
     { id: string; name: string; score: number; reason: string }[]
   >([]);
   const [suggestNote, setSuggestNote] = useState("");
+  const [imported, setImported] = useState<ImportResult | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [bankNotes, setBankNotes] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
   const selectionRef = useRef<HTMLElement | null>(null);
   const buildRef = useRef<HTMLElement | null>(null);
+  const postingRef = useRef<HTMLElement | null>(null);
 
   const loadApplications = useCallback(async () => {
     try {
@@ -226,12 +265,22 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("tailor.imported");
+      if (raw) setImported(JSON.parse(raw) as ImportResult);
+    } catch {
+      /* a corrupt saved source is ignored; upload again */
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     const check = () =>
-      request<{ ok: boolean }>("/api/health")
-        .then(() => {
+      request<{ ok: boolean; bank_notes?: number }>("/api/health")
+        .then((health) => {
           if (!cancelled) {
             setOnline(true);
+            setBankNotes(health.bank_notes ?? null);
             loadApplications();
             loadAttested();
           }
@@ -326,6 +375,48 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function importFile(file: File) {
+    setImportBusy(true);
+    setImportError("");
+    setError("");
+    setNotice("");
+    try {
+      const content_base64 = await fileToBase64(file);
+      const result = await request<ImportResult>("/api/import", {
+        method: "POST",
+        body: JSON.stringify({ filename: file.name, content_base64 }),
+      });
+      setImported(result);
+      window.localStorage.setItem("tailor.imported", JSON.stringify(result));
+      setAnalysis(null);
+      setSelected([]);
+      setEdits({});
+      setEditing(null);
+      setAudit(null);
+      setKeywords(null);
+      setPages(null);
+      setNotice("");
+      scrollTo(postingRef);
+    } catch (caught) {
+      setImportError((caught as Error).message);
+    } finally {
+      setImportBusy(false);
+    }
+  }
+
+  function useVaultNotes() {
+    setImported(null);
+    window.localStorage.removeItem("tailor.imported");
+    setAnalysis(null);
+    setSelected([]);
+    setEdits({});
+    setEditing(null);
+    setAudit(null);
+    setKeywords(null);
+    setPages(null);
+    setNotice("Switched to the notes in your vault. Analyze a posting to start again.");
+  }
+
   async function analyzePosting() {
     const trimmed = text.trim();
     if (trimmed.length < 60) {
@@ -342,7 +433,7 @@ export default function Home() {
     try {
       const result = await request<Analysis>("/api/analyze", {
         method: "POST",
-        body: JSON.stringify({ text, method }),
+        body: JSON.stringify({ text, method, bank: imported?.bank }),
       });
       setAnalysis(result);
       setSelected(
@@ -513,7 +604,15 @@ export default function Home() {
             keywords?: Keywords;
           }>("/api/apply", {
             method: "POST",
-            body: JSON.stringify({ text, method, company, role, url: url || null, ...body }),
+            body: JSON.stringify({
+            text,
+            method,
+            bank: imported?.bank,
+            company,
+            role,
+            url: url || null,
+            ...body,
+          }),
           });
 
       const fileName = result.docx ? result.docx.split(/[\\/]/).pop() : "";
@@ -650,6 +749,91 @@ export default function Home() {
       <section className="panel">
         <Step
           number="1"
+          title="Start with your resume"
+          lead="Upload the resume you use today. It is read once, on this computer, and turned into notes the tailor can work from."
+        />
+        <div className="upload-row">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".docx,.txt,.md"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) importFile(file);
+              event.target.value = "";
+            }}
+          />
+          <button
+            className="primary big"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importBusy || !online}
+          >
+            {importBusy
+              ? "Reading your resume…"
+              : imported
+                ? "Upload a different resume"
+                : "Upload my resume"}
+          </button>
+          <span className="small muted">Word .docx, .txt or .md · stays on this computer</span>
+        </div>
+
+        {importError && <div className="error">{importError}</div>}
+        {notice && !analysis && <div className="success">{notice}</div>}
+
+        {!imported && bankNotes === 0 && (
+          <p className="small hint-text">
+            There are no notes in the vault yet, so upload a resume before analyzing a posting.
+          </p>
+        )}
+        {!imported && bankNotes !== null && bankNotes > 0 && (
+          <p className="small muted">
+            You already have {bankNotes} notes in your vault, so this step is optional — paste the
+            posting below to start.
+          </p>
+        )}
+
+        {imported && (
+          <div className="success" aria-live="polite">
+            <strong>Using {imported.name || "your uploaded resume"}.</strong>{" "}
+            {describeCounts(imported.counts)}
+            <div className="small" style={{ marginTop: 6 }}>
+              {imported.profile_written
+                ? "Contact details were saved to profile.json from the resume header."
+                : "Your existing contact details in profile.json were kept."}
+            </div>
+            {imported.warnings.map((warning) => (
+              <div className="small" key={warning}>
+                {warning}
+              </div>
+            ))}
+            <div className="actions" style={{ marginTop: 10 }}>
+              <button onClick={() => scrollTo(postingRef)}>Continue to the posting</button>
+              {bankNotes !== 0 && (
+                <button className="link" onClick={useVaultNotes}>
+                  Use the notes already in my vault instead
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <details className="more">
+          <summary>Where does my resume go?</summary>
+          <p className="small muted">
+            Each upload becomes its own folder under <code>vault/bank-imported/</code>. Your
+            hand-written <code>vault/bank</code> is never changed, and nothing is sent anywhere.
+            A PDF is not read directly — save it as .docx in Word first, or paste the text into a
+            .txt file.
+          </p>
+        </details>
+      </section>
+
+      <section className="panel" ref={postingRef}>
+        <Step
+          number="2"
           title="Paste the job posting"
           lead="Open the job ad, select everything (Ctrl+A), copy it, and paste it here."
         />
@@ -706,7 +890,7 @@ export default function Home() {
         <>
           <section className="panel" ref={resultsRef}>
             <Step
-              number="2"
+              number="3"
               title="What this job asks for"
               lead="We compare the posting with your project notes. Nothing is invented — every skill below is either backed by a note or listed as missing."
             />
@@ -840,9 +1024,13 @@ export default function Home() {
             {analysis.summary && (
               <div className="subsection">
                 <div className="field">
-                  Summary paragraph — rewritten for this posting
+                  Summary paragraph
                   <span className={`badge ${analysis.summary_checks?.passed ? "" : "fail"}`}>
-                    {analysis.summary_checks?.passed ? "checked" : "using your saved summary"}
+                    {!analysis.summary_checks?.passed
+                      ? "using your saved summary"
+                      : (analysis.summary_checks?.source ?? "").startsWith("base-summary")
+                        ? "from your saved summary"
+                        : "checked for this posting"}
                   </span>
                 </div>
                 <p className="summary-text">
@@ -865,11 +1053,18 @@ export default function Home() {
                     </span>
                   ))}
                 </p>
-                <p className="small muted">
-                  This is put together fresh for each posting: your target role, one true sentence
-                  from your notes, and the skills this job asks for that you can back up. Hover a
-                  dotted phrase to see where it came from.
-                </p>
+                {(analysis.summary_checks?.source ?? "").startsWith("base-summary") ? (
+                  <p className="small muted">
+                    This is the summary from your own notes. The tool only rewrites a summary when
+                    it can prove each sentence from a facts note.
+                  </p>
+                ) : (
+                  <p className="small muted">
+                    This is put together fresh for each posting: your target role, one true
+                    sentence from your notes, and the skills this job asks for that you can back
+                    up. Hover a dotted phrase to see where it came from.
+                  </p>
+                )}
                 {!analysis.summary_checks?.passed &&
                   (analysis.summary_checks?.reasons ?? []).map((reason) => (
                     <div className="small" key={reason} style={{ color: "var(--danger)" }}>
@@ -916,7 +1111,7 @@ export default function Home() {
 
           <section className="panel" ref={selectionRef}>
             <Step
-              number="3"
+              number="4"
               title="Choose what goes on the resume"
               lead="The top four are ticked for you. Use the arrows to change the order — the resume follows it."
             />
@@ -1014,7 +1209,7 @@ export default function Home() {
 
           <section className="panel" ref={buildRef}>
             <Step
-              number="4"
+              number="5"
               title="Build the resume"
               lead="Name it, then build. You get a Word file and a PDF, checked line by line against your notes."
             />
