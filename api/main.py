@@ -4,8 +4,8 @@ Binds to 127.0.0.1 only. No auth, no telemetry, no outbound network calls: it
 is a thin layer over tailor/pipeline.py (the same code the CLI runs) plus the
 SQLite application tracker.
 
-Run:
-  .venv/Scripts/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+Run (one process, serves the page too):
+  python -m tailor app
 
 Paths can be redirected for tests or a scratch run with TAILOR_OUT_DIR,
 TAILOR_TRACKER_DB and TAILOR_FEEDBACK_DB.
@@ -24,6 +24,7 @@ from typing import Any, Mapping
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from tailor import feedback, tracker
@@ -52,6 +53,7 @@ ATTEST_PATH = Path(os.environ.get("TAILOR_ATTEST_PATH", str(DEFAULT_ATTESTED_PAT
 IMPORT_DIR = Path(os.environ.get("TAILOR_IMPORT_DIR", str(ROOT / "vault" / "bank-imported")))
 PROFILE_PATH = Path(os.environ.get("TAILOR_PROFILE_PATH", str(ROOT / "profile.json")))
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+UI_DIR = Path(os.environ.get("TAILOR_UI_DIR", str(ROOT / "ui" / "out")))
 UI_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
@@ -528,3 +530,9 @@ def pdf_endpoint(application_id: int):
         media_type="application/pdf",
         filename=f"{slugify(row['company'])}-{slugify(row['role'])}.pdf",
     )
+
+
+# The built page (ui/out) is served by this same process, so `python -m tailor
+# app` runs the whole tool. Mounted last: every /api route above matches first.
+if (UI_DIR / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=UI_DIR, html=True), name="ui")

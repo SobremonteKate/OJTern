@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import main as api_main
+from tests.pdf_fixture import blank_pdf, text_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 POSTING = (ROOT / "tests" / "samples" / "postings" / "01-cloud-devops.txt").read_text(encoding="utf-8")
@@ -75,6 +76,21 @@ Languages: JavaScript, TypeScript
 Cloud: Cloudflare Workers
 """
 
+PDF_LINES = [
+    "Jane Dela Cruz",
+    "jane@example.com | github.com/janedc",
+    "",
+    "SUMMARY",
+    "Information Systems student building web apps.",
+    "",
+    "PROJECTS",
+    "Booking App | React, Node.js",
+    "- Built a booking flow with role-based access control.",
+    "",
+    "SKILLS",
+    "Languages: JavaScript, TypeScript",
+]
+
 
 def test_import_then_analyze_with_the_imported_bank(client):
     imported = client.post(
@@ -102,16 +118,30 @@ def test_import_then_analyze_with_the_imported_bank(client):
     assert projects[0]["bullets"]
 
 
-def test_import_rejects_a_pdf_with_a_readable_message(client):
+def test_import_reads_a_pdf(client):
     response = client.post(
         "/api/import",
         json={
             "filename": "resume.pdf",
-            "content_base64": base64.b64encode(b"%PDF-1.4").decode("ascii"),
+            "content_base64": base64.b64encode(text_pdf(PDF_LINES)).decode("ascii"),
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["counts"]["projects"] == 1
+    assert body["contact"]["email"] == "jane@example.com"
+
+
+def test_import_explains_a_scanned_pdf(client):
+    response = client.post(
+        "/api/import",
+        json={
+            "filename": "scan.pdf",
+            "content_base64": base64.b64encode(blank_pdf()).decode("ascii"),
         },
     )
     assert response.status_code == 400
-    assert "Save As" in response.json()["detail"]
+    assert "scanned" in response.json()["detail"]
 
 
 def test_analyze_refuses_a_bank_outside_the_vault(client):

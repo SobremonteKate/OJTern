@@ -17,10 +17,12 @@ from tailor.import_resume import (
     docx_text,
     import_resume,
     parse_resume,
+    pdf_text,
     read_resume,
     write_bank,
     write_profile_if_missing,
 )
+from tests.pdf_fixture import blank_pdf, text_pdf
 
 RESUME = """KATE SANTOS
 Manila, Philippines
@@ -112,9 +114,93 @@ def test_word_list_paragraphs_keep_their_bullets():
     assert text.splitlines() == ["Projects", "- Did a thing"]
 
 
-def test_pdf_upload_explains_the_workaround():
-    with pytest.raises(ValueError, match="Save As"):
-        read_resume("resume.pdf", b"%PDF-1.4")
+PDF_LINES = [
+    "KATE SANTOS",
+    "Manila, Philippines",
+    "kate@example.com | +63 917 555 1234 | linkedin.com/in/katesantos | github.com/katesantos",
+    "",
+    "SUMMARY",
+    "Information Systems student with hands-on web development experience.",
+    "",
+    "EXPERIENCE",
+    "IT Support Intern",
+    "Northstar Cloud | Jun 2024 - Present",
+    "- Resolved 40+ support tickets per month.",
+    "- Documented fixes in the team wiki.",
+    "",
+    "PROJECTS",
+    "Marle Hotel Booking | React, Node.js, SQLite",
+    "- Built a booking flow with role-based access control.",
+    "",
+    "EDUCATION",
+    "BS Information Systems | University of Santo Tomas | 2022 - 2026",
+    "",
+    "SKILLS",
+    "Languages: JavaScript, TypeScript, PHP",
+]
+
+
+def test_a_pdf_resume_is_read_like_a_docx():
+    text = read_resume("Kate-Santos-Resume.pdf", text_pdf(PDF_LINES))
+    parsed = parse_resume(text)
+
+    assert parsed.name == "KATE SANTOS"
+    assert parsed.email == "kate@example.com"
+    assert "Information Systems student" in parsed.summary
+    assert [job.title for job in parsed.experience] == ["IT Support Intern"]
+    assert parsed.experience[0].bullets == [
+        "Resolved 40+ support tickets per month.",
+        "Documented fixes in the team wiki.",
+    ]
+    assert [project.title for project in parsed.projects] == ["Marle Hotel Booking"]
+    assert parsed.education[0].school == "University of Santo Tomas"
+    assert parsed.education[0].degree == "BS Information Systems"
+    assert parsed.skill_groups[0].items == ["JavaScript", "TypeScript", "PHP"]
+
+
+def test_a_scanned_pdf_says_it_has_no_text():
+    with pytest.raises(ValueError) as error:
+        pdf_text(blank_pdf())
+    message = str(error.value)
+    assert "picture" in message
+    assert "scanned" in message
+    assert ".docx" in message  # tells the person what to do next
+
+
+def test_a_damaged_pdf_is_reported_not_crashed():
+    with pytest.raises(ValueError, match="could not be read as a PDF"):
+        read_resume("resume.pdf", b"not a pdf at all")
+
+
+def test_an_unsupported_type_names_the_formats_that_work():
+    with pytest.raises(ValueError, match="PDF"):
+        read_resume("resume.pages", b"whatever")
+
+
+def test_a_pdf_import_writes_the_same_notes(tmp_path):
+    parsed, bank, counts, profile_written = import_resume(
+        "Kate-Santos-Resume.pdf",
+        text_pdf(PDF_LINES),
+        bank_root=tmp_path / "imports",
+        profile_path=tmp_path / "profile.json",
+    )
+    assert counts == {
+        "experience": 1,
+        "projects": 1,
+        "education": 1,
+        "skills": 1,
+        "certs": 0,
+        "summary": 1,
+    }
+    assert profile_written is True
+    notes = load_bank(bank)
+    assert {note.type for note in notes} == {
+        "summary",
+        "experience",
+        "project",
+        "education",
+        "skills",
+    }
 
 
 def test_write_bank_round_trips_through_the_loader(tmp_path):

@@ -6,30 +6,59 @@ It runs entirely on your computer: no account, no cloud service, no AI API. Ever
 in the finished Word file is checked against your notes, and anything the posting asks for that your
 notes cannot back up is listed as **missing** instead of being invented.
 
-## First-time setup
+## Run it (no coding needed)
 
-Run everything from this folder (`resume-tailor-starter`).
+- **Windows:** double-click **`Start Resume Tailor.bat`**.
+- **macOS:** double-click **`Start Resume Tailor.command`** (the first time, right-click it and choose Open).
+- **Linux:** run `bash start.sh`.
 
-1. Install **Node 18+**, **Python 3.11+** and **LibreOffice** (LibreOffice is only used to count pages).
-2. Install the pieces:
+The first run installs what the app needs and downloads the language model once, so it needs
+internet and takes a few minutes. After that it runs offline. A small window stays open while you
+use the app — leave it there — and your browser opens at <http://127.0.0.1:8000>. Close the window
+(or press Ctrl+C) when you are done.
 
-   ```bash
-   npm install
-   python -m venv .venv
-   .venv/Scripts/pip install -r requirements.txt      # Windows
-   # .venv/bin/pip install -r requirements.txt        # macOS / Linux
-   ```
+You need two free programs: **Python 3.11 or newer** from <https://www.python.org/downloads/> and
+**Node.js 18 or newer** from <https://nodejs.org> (choose the LTS version). On Windows, tick
+**“Add Python to PATH”** during setup. The launcher installs the packages both need on first run.
+LibreOffice is optional: it only adds an exact page count (without it the resume is still built,
+with a note that the page count is unchecked).
 
-3. Contact details: the app fills `profile.json` from your uploaded resume the first time, when that file does not exist yet. To set them by hand instead, copy `profile.example.json` to `profile.json`. It is git-ignored and Python never reads it.
-4. Download the local language model once — this is the only step that needs internet:
+If the window says Python was not found, install it and double-click the launcher again.
 
-   ```bash
-   .venv/Scripts/python -m tailor models --download
-   ```
+### Or set it up by hand
 
-## Start the web app
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt      # macOS / Linux: .venv/bin/pip
+npm install                                        # builds the Word file
+.venv/Scripts/python -m tailor models --download
+.venv/Scripts/python -m tailor app
+```
 
-Open two terminals in this folder.
+Contact details come from `profile.json`; the app creates it from your uploaded resume when the
+file does not exist. To set it yourself, copy `profile.example.json` to `profile.json`. It is
+git-ignored and Python never reads it.
+
+## How it works
+
+The page walks through five steps: upload your resume, paste the posting, review what it asks for,
+tick the projects, build. It also keeps a simple application tracker and a list of skills you have
+added yourself.
+
+### Uploading the resume you already have
+
+The first step reads a `.docx`, a `.pdf` (with selectable text) or a `.txt` / `.md` and writes one
+note per section into
+`vault/bank-imported/<your-name>/`: the summary, jobs, projects, education, skill groups and
+certifications. Text is copied exactly as written, never paraphrased. That folder is separate from
+`vault/bank`, so hand-written notes are never touched, and uploading the same resume again replaces
+only its imported folder. A scanned or photographed PDF is a picture, not text, so it cannot be
+read — open it in Word or Google Docs, type the text in, and save it as `.docx`. Uploading is
+local: the file goes to the app on `127.0.0.1` and nowhere else.
+
+## Development (optional): two servers
+
+For changing the page, run it with hot reload instead. Open two terminals in this folder.
 
 Terminal 1 — the engine:
 
@@ -43,21 +72,10 @@ Terminal 2 — the page:
 cd ui && npm install && npm run dev
 ```
 
-Then open <http://127.0.0.1:3000>.
-
-The page walks through five steps: upload your resume, paste the posting, review what it asks for,
-tick the projects, build. It also keeps a simple application tracker and a list of skills you have
-added yourself. On macOS or Linux use `.venv/bin/python` instead of `.venv/Scripts/python`.
-
-### Uploading the resume you already have
-
-The first step reads a `.docx` (or `.txt` / `.md`) and writes one note per section into
-`vault/bank-imported/<your-name>/`: the summary, jobs, projects, education, skill groups and
-certifications. Text is copied exactly as written, never paraphrased. That folder is separate from
-`vault/bank`, so hand-written notes are never touched, and uploading the same resume again replaces
-only its imported folder. PDFs are not read directly — save the PDF as `.docx` in Word first, or
-paste its text into a `.txt` file. Uploading is local: the file goes to the app on `127.0.0.1` and
-nowhere else.
+Then open <http://127.0.0.1:3000>; `ui/.env.development` points it at port 8000. After changing the
+page, run `cd ui && npm run build` — that refreshes the committed `ui/out` folder that the normal
+app serves, and which is what makes Node unnecessary for users. On macOS or Linux use
+`.venv/bin/python` and `.venv/bin/pip` instead of the `Scripts` paths.
 
 ## Command line (same engine, no browser)
 

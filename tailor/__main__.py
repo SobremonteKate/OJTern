@@ -161,6 +161,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     models_cmd = sub.add_parser("models", help="check or download the embedding model")
     models_cmd.add_argument("--download", action="store_true")
+
+    app_cmd = sub.add_parser("app", help="run the local web app and open it in the browser")
+    app_cmd.add_argument("--port", type=int, default=8000)
+    app_cmd.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     return parser
 
 
@@ -178,6 +182,59 @@ def models_command(args: argparse.Namespace) -> int:
         return 0
     print(f"missing: {embedder.model_name}. Run: python -m tailor models --download")
     return 1
+
+
+def app_command(args: argparse.Namespace) -> int:
+    """Serve the API and the built page from one process, then open a browser."""
+    import threading
+    import time
+    import urllib.request
+    import webbrowser
+
+    import uvicorn
+
+    from .embed import Embedder
+
+    index = ROOT / "ui" / "out" / "index.html"
+    if not index.is_file():
+        print("The web page has not been built yet.")
+        print("Run: cd ui && npm install && npm run build")
+        return 1
+
+    embedder = Embedder()
+    if not embedder.ensure_ready():
+        print("First run: downloading the local language model (one time, needs internet)...")
+        try:
+            embedder.download()
+        except Exception as error:  # noqa: BLE001 - show whatever the download failed with
+            print(f"Could not download the model: {error}")
+            print("Check the internet connection and start the app again.")
+            return 1
+        print("Model ready.")
+
+    url = f"http://127.0.0.1:{args.port}"
+    if not args.no_browser:
+
+        def open_when_ready() -> None:
+            # Open only once the server actually answers, so a failed start does
+            # not leave a browser tab on an error page.
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                try:
+                    with urllib.request.urlopen(f"{url}/api/health", timeout=1):
+                        webbrowser.open(url)
+                        return
+                except Exception:  # noqa: BLE001 - the server is still starting
+                    time.sleep(0.3)
+
+        threading.Thread(target=open_when_ready, daemon=True).start()
+
+    print()
+    print(f"Resume tailor is running at {url}")
+    print("Leave this window open. Press Ctrl+C when you are done.")
+    print()
+    uvicorn.run("api.main:app", host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
 
 
 def _print_summary_block(analysis: dict) -> None:
@@ -720,6 +777,7 @@ def main(argv: list[str] | None = None) -> int:
         "keywords": keywords_command,
         "deadnotes": deadnotes_command,
         "models": models_command,
+        "app": app_command,
     }
     return handlers[args.command](args)
 

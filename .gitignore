@@ -1,5 +1,5 @@
 node_modules/
-out/
+/out/
 profile.json
 
 # Python (Phase 0+)
@@ -13,7 +13,8 @@ data/config.local.yaml
 # Personal vault data: bank notes, attestations and project history
 vault/
 
-# Phase 7: Next.js build output
+# Phase 7: Next.js build output. ui/out is committed on purpose: the app serves
+# it, so people who only want to use the tool never need Node or a build step.
 ui/.next/
 ui/tsconfig.tsbuildinfo
 

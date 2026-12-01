@@ -1,8 +1,8 @@
 """Turn an uploaded resume into bank notes (deterministic, offline).
 
 A new user should not have to hand-write a vault before the tool is useful, so
-this module reads a .docx / .txt / .md resume and writes one Markdown note per
-section into a *separate* imported bank. The hand-written `vault/bank` is never
+this module reads a .docx / .pdf / .txt / .md resume and writes one Markdown
+note per section into a *separate* imported bank. The hand-written `vault/bank` is never
 modified; the API points a request at the imported bank instead.
 
 Rules kept from the rest of the tool:
@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Sequence
 
 import yaml
+from pypdf import PdfReader
 
 TAG_RE = re.compile(r"<[^>]+>")
 BULLET_RE = re.compile(r"^(?:[\u2022\u2023\u25cf\u25aa\u2027\-*]|\d{1,2}[.)])\s+")
@@ -91,6 +92,15 @@ DEGREE_WORDS = (
 )
 
 IMPORT_MARKER = "imported from an uploaded resume"
+
+# A PDF made from a screenshot or a scanner carries no text at all. Saying so
+# plainly is the difference between a person retrying the same file forever and
+# getting a readable copy from whoever sent it.
+PDF_NO_TEXT = (
+    "This PDF is a picture of your resume, not text, so there is nothing to read. "
+    "It was probably scanned or saved as an image. Open it in Word or Google Docs, "
+    "type the text in, and save it as .docx — or ask for the original Word file."
+)
 
 
 @dataclass
@@ -165,8 +175,8 @@ def docx_text(data: bytes) -> str:
             xml = archive.read("word/document.xml").decode("utf-8", errors="replace")
     except (KeyError, zipfile.BadZipFile, OSError) as error:
         raise ValueError(
-            "That file could not be read as a .docx. If it is a PDF, open it in Word "
-            "and use Save As → Word Document (.docx), then upload it again."
+            "That file could not be read as a Word document. Save it again as .docx "
+            "(or save an older .doc as .docx), then upload it again."
         ) from error
 
     paragraphs: list[str] = []
@@ -181,20 +191,47 @@ def docx_text(data: bytes) -> str:
     return "\n".join(paragraphs)
 
 
+def pdf_text(data: bytes) -> str:
+    """Selectable text from a .pdf, page by page, without touching the filesystem.
+
+    pypdf reads the text a PDF actually stores. A scanned resume stores a picture
+    instead, so the result is empty and the caller gets PDF_NO_TEXT rather than a
+    blank vault.
+    """
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        if reader.is_encrypted and not reader.decrypt(""):
+            raise ValueError(
+                "This PDF is password-protected, so it cannot be read. Open it, save "
+                "a copy without the password, and upload that one."
+            )
+        pages = [page.extract_text() or "" for page in reader.pages]
+    except ValueError:
+        raise
+    except Exception as error:  # pypdf raises its own error types for bad files
+        raise ValueError(
+            "That file could not be read as a PDF. It may be damaged or not a PDF at "
+            "all — open it to check, or save it again as .docx and upload that."
+        ) from error
+
+    text = "\n".join(pages)
+    if not text.strip():
+        raise ValueError(PDF_NO_TEXT)
+    return text
+
+
 def read_resume(filename: str, data: bytes) -> str:
     """Plain text from the uploaded file; raises ValueError with a usable message."""
     suffix = Path(filename).suffix.lower()
     if suffix == ".docx":
         return docx_text(data)
+    if suffix == ".pdf":
+        return pdf_text(data)
     if suffix in {".txt", ".md", ".markdown"}:
         return data.decode("utf-8-sig", errors="replace")
-    if suffix == ".pdf":
-        raise ValueError(
-            "PDF uploads are not supported yet. Open the PDF in Word and use "
-            "Save As → Word Document (.docx), then upload it again — or paste its "
-            "text into a .txt file."
-        )
-    raise ValueError("Upload a Word file (.docx) or a plain text file (.txt or .md).")
+    raise ValueError(
+        "Upload your resume as a PDF, a Word file (.docx) or a plain text file (.txt or .md)."
+    )
 
 
 # ---------- parsing ----------
@@ -453,7 +490,7 @@ def parse_resume(text: str) -> ParsedResume:
 
     if not parsed.has_content:
         raise ValueError(
-            "We could not find any resume sections in that file. Use a .docx with "
+            "We could not find any resume sections in that file. Use a resume with "
             "headings such as Experience, Projects, Education and Skills."
         )
     return parsed

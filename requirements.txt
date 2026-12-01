@@ -16,3 +16,8 @@ fastembed==0.9.1
 fastapi==0.163.1
 uvicorn==0.54.0
 httpx==0.28.1
+
+# Resume upload: most people keep their resume as a PDF. pypdf reads the text a
+# PDF stores; a scanned PDF has none, which the importer reports instead of
+# producing an empty vault.
+pypdf==7.2.0

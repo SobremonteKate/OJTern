@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-const API = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+// Empty means "same origin": the built UI is served by the local Python app,
+// so its requests go to /api/... on the same port. `npm run dev` sets
+// NEXT_PUBLIC_API in .env.development so it can talk to uvicorn on 8000.
+const API = process.env.NEXT_PUBLIC_API ?? "";
 const STATUSES = ["saved", "applied", "oa_interview", "offer", "rejected"];
 const STATUS_LABELS: Record<string, string> = {
   saved: "Saved",
@@ -756,7 +759,7 @@ export default function Home() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".docx,.txt,.md"
+            accept=".pdf,.docx,.txt,.md"
             className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
@@ -777,7 +780,9 @@ export default function Home() {
                 ? "Upload a different resume"
                 : "Upload my resume"}
           </button>
-          <span className="small muted">Word .docx, .txt or .md · stays on this computer</span>
+          <span className="small muted">
+            PDF, Word .docx, .txt or .md · stays on this computer
+          </span>
         </div>
 
         {importError && <div className="error">{importError}</div>}
@@ -825,8 +830,9 @@ export default function Home() {
           <p className="small muted">
             Each upload becomes its own folder under <code>vault/bank-imported/</code>. Your
             hand-written <code>vault/bank</code> is never changed, and nothing is sent anywhere.
-            A PDF is not read directly — save it as .docx in Word first, or paste the text into a
-            .txt file.
+            A PDF is read directly when it contains text. A scanned or photographed resume is a
+            picture, so there is nothing to read: open it in Word or Google Docs, type the text
+            in, and save it as .docx.
           </p>
         </details>
       </section>
