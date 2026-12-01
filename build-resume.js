@@ -178,11 +178,14 @@ function toPdf(docxPath) {
 
   // On Windows soffice.exe is a launcher: it can exit before the PDF is written,
   // so wait for the file instead of assuming the conversion already finished.
-  // One retry covers a launcher that hands off to a shutting-down instance.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // The very first run also builds a LibreOffice user profile, which can take a
+  // minute on a cold machine; the retry is short because that profile exists by
+  // then. Giving the first attempt 15 seconds made a first build report
+  // "LibreOffice was not available" on a machine that has it installed.
+  for (const waitMs of [90000, 30000]) {
     const r = spawnSync(soffice, ['--headless', '--convert-to', 'pdf', '--outdir', path.dirname(docxPath), docxPath], { encoding: 'utf8' });
     if (r.error) return null; // LibreOffice not found
-    const deadline = Date.now() + 15000;
+    const deadline = Date.now() + waitMs;
     while (!fs.existsSync(pdf) && Date.now() < deadline) sleepSync(200);
     if (fs.existsSync(pdf)) return pdf;
   }

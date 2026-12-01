@@ -15,6 +15,22 @@ if [ "$(uname)" = "Darwin" ]; then
   export PATH
 fi
 
+# LibreOffice is optional (it only checks the page count), but when it is
+# installed it should be found: it is not on PATH on macOS.
+if [ -z "$SOFFICE_BIN" ]; then
+  for candidate in \
+    "/Applications/LibreOffice.app/Contents/MacOS/soffice" \
+    /usr/bin/soffice \
+    /usr/lib/libreoffice/program/soffice \
+    /snap/bin/libreoffice; do
+    if [ -x "$candidate" ]; then
+      SOFFICE_BIN="$candidate"
+      export SOFFICE_BIN
+      break
+    fi
+  done
+fi
+
 PY=".venv/bin/python"
 
 if [ ! -x "$PY" ]; then
