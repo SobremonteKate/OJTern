@@ -49,6 +49,8 @@ async function pdfPageCount(pdfPath) {
 
 // LibreOffice is the documented converter; Word is the fallback on machines
 // (like this one) without it. Same docx, same page count expectation.
+// CHECK_REGRESSION_NO_WORD=1 (set by regression.sh when a converter was found)
+// skips the Word attempt: it takes minutes to fail and only repeats "unverified".
 function wordToPdf(docxPath, pdfPath) {
   const script = path.join(__dirname, 'word-to-pdf.ps1');
   const result = spawnSync(
@@ -67,6 +69,9 @@ function wordToPdf(docxPath, pdfPath) {
 async function pageCount(docxPath, selectionPath) {
   const selection = JSON.parse(fs.readFileSync(selectionPath, 'utf8'));
   if (Number.isInteger(selection.pages)) return { pages: selection.pages, source: 'build-resume.js' };
+  if (process.env.CHECK_REGRESSION_NO_WORD) {
+    throw new Error('build-resume.js recorded no page count and the Word fallback was skipped');
+  }
   const pdf = docxPath.replace(/\.docx$/i, '.pdf');
   if (fs.existsSync(pdf)) fs.unlinkSync(pdf); // never trust an earlier conversion
   wordToPdf(docxPath, pdf);
@@ -110,7 +115,11 @@ function compareText(docxPath, baselinePath) {
       } catch (error) {
         // Exit 3 means "could not count", which is not the same as "too many pages".
         console.error(`UNAVAILABLE  page count not verified: ${error.message.split('\n')[0]}`);
-        console.error('  build-resume.js needs LibreOffice; install it, or make Word automation available, then rerun.');
+        console.error(
+          process.env.CHECK_REGRESSION_NO_WORD
+            ? '  A converter was found, so Word was not tried; fix its path (SOFFICE_BIN) and rerun.'
+            : '  build-resume.js needs LibreOffice; install it, or make Word automation available, then rerun.'
+        );
         process.exitCode = 3;
         break;
       }

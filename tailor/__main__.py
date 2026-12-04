@@ -1,4 +1,4 @@
-"""CLI: python -m tailor <analyze|apply|status|list|due|export|override|tune|outcome|outcomes|models>
+"""CLI: python -m tailor <analyze|apply|status|list|due|export|override|tune|outcome|outcomes|models|doctor|app>
 
 The only network use in the whole tool is `models --download`, run once.
 
@@ -22,31 +22,17 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import feedback, tracker
-from .attest import attest as attest_skills
-from .attest import remove_skill, resolve, sorted_entries, suggest_skills, update_entry
-from .audit import AuditError, audit_document
-from .bank import load_bank
-from .candidates import discover, write_candidate_file
-from .deadnotes import dead_notes
-from .keywords import keyword_coverage
-from .pipeline import (
-    ROOT,
-    BuildError,
-    ModelMissing,
-    bank_tags,
-    build_analysis,
-    build_documents,
-    options_from_namespace,
-    relative_to_root,
-    slugify,
-)
-from .rank import load_rank_config
-from .taxonomy import DEFAULT_SKILLS_PATH, Taxonomy
+from . import tracker
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Everything else is imported where it is used. Nothing at module scope may pull
+# a third-party package in: `doctor` has to run on a computer where those
+# packages are missing, which is exactly what it reports.
 
 
-def _add_analysis_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--skills", default=str(DEFAULT_SKILLS_PATH), help="skills dictionary")
+def _add_analysis_args(parser: argparse.ArgumentParser, skills: str) -> None:
+    parser.add_argument("--skills", default=skills, help="skills dictionary")
     parser.add_argument("--bank", default=str(ROOT / "vault" / "bank"), help="bank directory")
     parser.add_argument(
         "--method", choices=["lexicon", "embedding", "blend"], default="blend",
@@ -61,6 +47,12 @@ def _add_analysis_args(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    # Both hold defaults used below, and importing either one needs a third-party
+    # package; `main` reaches `doctor` without ever building this parser.
+    from . import feedback
+    from .taxonomy import DEFAULT_SKILLS_PATH
+
+    skills = str(DEFAULT_SKILLS_PATH)
     parser = argparse.ArgumentParser(prog="python -m tailor", description="Local resume tailor.")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -70,7 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_cmd.add_argument("--candidates", default=str(ROOT / "out" / "candidate_skills.txt"))
     analyze_cmd.add_argument("--no-candidates", action="store_true")
     analyze_cmd.add_argument("--limit", type=int, default=25)
-    _add_analysis_args(analyze_cmd)
+    _add_analysis_args(analyze_cmd, skills)
 
     apply_cmd = sub.add_parser("apply", help="build the resume and log the application")
     apply_cmd.add_argument("posting")
@@ -84,7 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--leave-slack", action="store_true",
         help="trim one more item so Word's pagination keeps the page limit",
     )
-    _add_analysis_args(apply_cmd)
+    _add_analysis_args(apply_cmd, skills)
 
     status_cmd = sub.add_parser("status", help="update an application's status")
     status_cmd.add_argument("application_id", type=int)
@@ -137,22 +129,22 @@ def build_parser() -> argparse.ArgumentParser:
     attest_cmd.add_argument("--correct", metavar="ID", help="correct an attested entry")
     attest_cmd.add_argument("--to", metavar="ID", help="with --correct: the right dictionary id")
     attest_cmd.add_argument("--claim", help="with --correct: replace the stored wording (empty clears it)")
-    attest_cmd.add_argument("--skills", default=str(DEFAULT_SKILLS_PATH), help="skills dictionary")
+    attest_cmd.add_argument("--skills", default=skills, help="skills dictionary")
 
     skills_cmd = sub.add_parser("skills", help="before/after of the skills groups for one posting")
     skills_cmd.add_argument("posting", help="posting text file (ignored with --analysis)")
     skills_cmd.add_argument("--analysis", help="reuse an existing analysis.json instead of recomputing")
-    _add_analysis_args(skills_cmd)
+    _add_analysis_args(skills_cmd, skills)
 
     keywords_cmd = sub.add_parser("keywords", help="must-have coverage of a built docx")
     keywords_cmd.add_argument("docx")
     keywords_cmd.add_argument("--analysis", required=True, help="the analysis.json the docx was built from")
-    keywords_cmd.add_argument("--skills", default=str(DEFAULT_SKILLS_PATH))
+    keywords_cmd.add_argument("--skills", default=skills)
 
     audit_cmd = sub.add_parser("audit", help="check a built docx against the bank")
     audit_cmd.add_argument("docx")
     audit_cmd.add_argument("--bank", default=str(ROOT / "vault" / "bank"))
-    audit_cmd.add_argument("--skills", default=str(DEFAULT_SKILLS_PATH))
+    audit_cmd.add_argument("--skills", default=skills)
 
     deadnotes_cmd = sub.add_parser("deadnotes", help="bank notes no application has selected")
     deadnotes_cmd.add_argument("--db", default=str(tracker.DEFAULT_DB))
@@ -162,8 +154,13 @@ def build_parser() -> argparse.ArgumentParser:
     models_cmd = sub.add_parser("models", help="check or download the embedding model")
     models_cmd.add_argument("--download", action="store_true")
 
+    sub.add_parser("doctor", help="check this computer and print what to fix")
+
     app_cmd = sub.add_parser("app", help="run the local web app and open it in the browser")
-    app_cmd.add_argument("--port", type=int, default=8000)
+    app_cmd.add_argument(
+        "--port", type=int, default=8000,
+        help="first port to try; a taken port moves to the next free one",
+    )
     app_cmd.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     return parser
 
@@ -182,6 +179,35 @@ def models_command(args: argparse.Namespace) -> int:
         return 0
     print(f"missing: {embedder.model_name}. Run: python -m tailor models --download")
     return 1
+
+
+def doctor_command(args: argparse.Namespace | None = None) -> int:
+    # Imported on demand: `main` calls this on computers where much else is
+    # missing.
+    from .doctor import print_report, run_checks
+
+    return print_report(run_checks())
+
+
+def _free_port(start: int) -> int:
+    """The first port at or after `start` that can be bound.
+
+    A copy that is already open holds its port; a non-technical user must never
+    meet a traceback because of that, so the next free port is used instead.
+    """
+    import socket
+
+    for candidate in range(start, 65536):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("127.0.0.1", candidate))
+            except OSError:
+                continue
+            return candidate
+    # `start` was above the port range: let the system hand out any free port.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
 
 
 def app_command(args: argparse.Namespace) -> int:
@@ -212,7 +238,13 @@ def app_command(args: argparse.Namespace) -> int:
             return 1
         print("Model ready.")
 
-    url = f"http://127.0.0.1:{args.port}"
+    port = _free_port(args.port)
+    if port != args.port:
+        print(f"Port {args.port} is already in use, so this run used {port} instead.")
+        print("That is fine: one window runs one copy, and this one has its own address.")
+        print()
+
+    url = f"http://127.0.0.1:{port}"
     if not args.no_browser:
 
         def open_when_ready() -> None:
@@ -233,8 +265,20 @@ def app_command(args: argparse.Namespace) -> int:
     print(f"Resume tailor is running at {url}")
     print("Leave this window open. Press Ctrl+C when you are done.")
     print()
-    uvicorn.run("api.main:app", host="127.0.0.1", port=args.port, log_level="warning")
-    return 0
+    try:
+        uvicorn.run("api.main:app", host="127.0.0.1", port=port, log_level="warning")
+    except OSError as error:
+        detail = str(error)
+    except SystemExit as error:  # uvicorn calls sys.exit(1) when it cannot bind
+        if error.code in (None, 0):
+            return 0
+        detail = "another copy may have taken it"
+    else:
+        return 0
+    print()
+    print(f"The app could not start on port {port}: {detail}")
+    print("Close the other copy of the resume tailor, then start this again.")
+    return 1
 
 
 def _print_summary_block(analysis: dict) -> None:
@@ -271,6 +315,10 @@ def _print_summary_block(analysis: dict) -> None:
 
 
 def analyze_command(args: argparse.Namespace) -> int:
+    from .candidates import discover, write_candidate_file
+    from .pipeline import ModelMissing, bank_tags, build_analysis, options_from_namespace
+    from .taxonomy import Taxonomy
+
     posting_path = Path(args.posting)
     if not posting_path.is_file():
         print(f"error: no such posting: {posting_path}", file=sys.stderr)
@@ -315,6 +363,16 @@ def analyze_command(args: argparse.Namespace) -> int:
 
 
 def apply_command(args: argparse.Namespace) -> int:
+    from .pipeline import (
+        BuildError,
+        ModelMissing,
+        build_analysis,
+        build_documents,
+        options_from_namespace,
+        relative_to_root,
+        slugify,
+    )
+
     posting_path = Path(args.posting)
     if not posting_path.is_file():
         print(f"error: no such posting: {posting_path}", file=sys.stderr)
@@ -410,6 +468,8 @@ def export_command(args: argparse.Namespace) -> int:
 
 
 def override_command(args: argparse.Namespace) -> int:
+    from . import feedback
+
     path = Path(args.analysis)
     if not path.is_file():
         print(f"error: no such analysis file: {path}", file=sys.stderr)
@@ -441,6 +501,9 @@ def override_command(args: argparse.Namespace) -> int:
 
 
 def tune_command(args: argparse.Namespace) -> int:
+    from . import feedback
+    from .rank import load_rank_config
+
     connection = feedback.connect(args.db)
     default = load_rank_config()["weights"]
     try:
@@ -475,6 +538,8 @@ def tune_command(args: argparse.Namespace) -> int:
 
 
 def outcome_command(args: argparse.Namespace) -> int:
+    from . import feedback
+
     applications = tracker.connect(args.app_db)
     row = tracker.get_application(applications, args.application_id)
     if row is None:
@@ -499,6 +564,8 @@ def outcome_command(args: argparse.Namespace) -> int:
 
 
 def outcomes_command(args: argparse.Namespace) -> int:
+    from . import feedback
+
     summary = feedback.outcome_summary(feedback.connect(args.db))
     print(f"{summary['total']} outcome(s) recorded")
     for outcome, count in summary["counts"].items():
@@ -526,6 +593,10 @@ def _print_attest_result(result: dict) -> int:
 
 
 def attest_command(args: argparse.Namespace) -> int:
+    from .attest import attest as attest_skills
+    from .attest import remove_skill, resolve, sorted_entries, suggest_skills, update_entry
+    from .taxonomy import Taxonomy
+
     taxonomy = Taxonomy.load(args.skills)
 
     if args.list:
@@ -667,6 +738,10 @@ def _print_keywords(report: dict) -> None:
 
 
 def keywords_command(args: argparse.Namespace) -> int:
+    from .audit import AuditError
+    from .keywords import keyword_coverage
+    from .taxonomy import Taxonomy
+
     path = Path(args.analysis)
     if not path.is_file():
         print(f"error: no such analysis file: {path}", file=sys.stderr)
@@ -682,6 +757,8 @@ def keywords_command(args: argparse.Namespace) -> int:
 
 
 def skills_command(args: argparse.Namespace) -> int:
+    from .pipeline import build_analysis, options_from_namespace
+
     if args.analysis:
         path = Path(args.analysis)
         if not path.is_file():
@@ -727,6 +804,10 @@ def skills_command(args: argparse.Namespace) -> int:
 
 
 def audit_command(args: argparse.Namespace) -> int:
+    from .audit import AuditError, audit_document
+    from .bank import load_bank
+    from .taxonomy import Taxonomy
+
     try:
         report = audit_document(
             Path(args.docx), load_bank(args.bank), Taxonomy.load(args.skills)
@@ -739,6 +820,8 @@ def audit_command(args: argparse.Namespace) -> int:
 
 
 def deadnotes_command(args: argparse.Namespace) -> int:
+    from .deadnotes import dead_notes
+
     report = dead_notes(args.bank, tracker.connect(args.db), limit=args.limit)
     if report["applications"] == 0:
         print(report["message"])
@@ -759,6 +842,11 @@ def deadnotes_command(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["doctor"]:
+        # Before the parser: building it needs the packages whose absence is
+        # exactly what `doctor` reports.
+        return doctor_command()
     args = build_parser().parse_args(argv)
     handlers = {
         "analyze": analyze_command,
@@ -777,6 +865,9 @@ def main(argv: list[str] | None = None) -> int:
         "keywords": keywords_command,
         "deadnotes": deadnotes_command,
         "models": models_command,
+        # Also reached above, before the parser, when the packages are missing;
+        # it is listed here so `--help` shows the command.
+        "doctor": doctor_command,
         "app": app_command,
     }
     return handlers[args.command](args)

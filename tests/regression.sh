@@ -8,7 +8,10 @@
 #
 # Content and ordering failures exit non-zero. A page check fails loudly too;
 # if neither LibreOffice nor Word is available the script says so and fails,
-# rather than pretending the page budget was verified.
+# rather than pretending the page budget was verified. The slow Word automation
+# is only tried when no converter was found: with LibreOffice present, a
+# missing PDF is a conversion problem, and Word would just take minutes to say
+# the same thing.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -21,7 +24,9 @@ fail() { printf 'FAIL: %s\n' "$1"; status=1; }
 page_check() {  # <docx> <selection.json> <check name>
   node tests/check-regression.js pages "$1" "$2" 1
   local code=$?
-  if [ "$code" -eq 3 ]; then
+  if [ "$code" -eq 3 ] && [ -n "${SOFFICE_BIN:-}" ]; then
+    fail "$3: page count UNVERIFIED - LibreOffice (\"$SOFFICE_BIN\") produced no PDF; check that path, then rerun"
+  elif [ "$code" -eq 3 ]; then
     fail "$3: page count UNVERIFIED - install LibreOffice (it also drives the auto-shrink loop)"
   elif [ "$code" -ne 0 ]; then
     fail "$3 is not exactly 1 page"
@@ -47,6 +52,22 @@ if [ -z "${SOFFICE_BIN:-}" ]; then
       break
     fi
   done
+fi
+
+# Node spawns this value itself, so a Git Bash path has to become a Windows one.
+# "/c/Program Files/LibreOffice/program/soffice.exe" is not a path Windows can
+# run: every conversion failed, the page count came back unverified, and the
+# check dropped into the slow Word fallback on a machine that has LibreOffice.
+if [ -n "${SOFFICE_BIN:-}" ] && command -v cygpath >/dev/null 2>&1; then
+  case "$SOFFICE_BIN" in
+    /*) SOFFICE_BIN="$(cygpath -w "$SOFFICE_BIN")"; export SOFFICE_BIN ;;
+  esac
+fi
+
+if [ -n "${SOFFICE_BIN:-}" ]; then
+  # A converter exists, so do not spend minutes on Word automation when it
+  # fails: check-regression.js then reports UNVERIFIED straight away.
+  export CHECK_REGRESSION_NO_WORD=1
 fi
 echo "converter: ${SOFFICE_BIN:-not found - page counts will be unverified}"
 
