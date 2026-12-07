@@ -168,6 +168,9 @@ def _soffice_candidates() -> list[Path]:
     for variable in ("ProgramFiles", "ProgramFiles(x86)"):
         base = os.environ.get(variable)
         if base:
+            # soffice.bin converts itself; soffice.exe only launches it and can
+            # hang on some installs, so report the one that actually works.
+            candidates.append(Path(base) / "LibreOffice" / "program" / "soffice.bin")
             candidates.append(Path(base) / "LibreOffice" / "program" / "soffice.exe")
     candidates += [
         Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),

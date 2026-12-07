@@ -77,6 +77,10 @@ if not exist "node_modules\" (
 
 rem LibreOffice is optional (it only checks the page count), but when it is
 rem installed it should be found: it is not on PATH on Windows.
+rem soffice.exe only launches soffice.bin and can hang before doing so, which
+rem leaves the page check waiting; soffice.bin converts and returns on its own.
+if not defined SOFFICE_BIN if exist "%ProgramFiles%\LibreOffice\program\soffice.bin" set "SOFFICE_BIN=%ProgramFiles%\LibreOffice\program\soffice.bin"
+if not defined SOFFICE_BIN if exist "%ProgramFiles(x86)%\LibreOffice\program\soffice.bin" set "SOFFICE_BIN=%ProgramFiles(x86)%\LibreOffice\program\soffice.bin"
 if not defined SOFFICE_BIN if exist "%ProgramFiles%\LibreOffice\program\soffice.exe" set "SOFFICE_BIN=%ProgramFiles%\LibreOffice\program\soffice.exe"
 if not defined SOFFICE_BIN if exist "%ProgramFiles(x86)%\LibreOffice\program\soffice.exe" set "SOFFICE_BIN=%ProgramFiles(x86)%\LibreOffice\program\soffice.exe"
 

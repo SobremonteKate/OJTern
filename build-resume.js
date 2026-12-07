@@ -171,8 +171,20 @@ function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+// soffice.exe on Windows is a launcher in front of soffice.bin, and here it can
+// sit there without ever handing off: spawnSync then waits for minutes and no
+// PDF appears. The .bin beside it does the conversion itself and exits, so use
+// it when it exists, whatever path was configured.
+function converter(p) {
+  if (process.platform === 'win32' && /soffice\.exe$/i.test(p)) {
+    const bin = p.replace(/soffice\.exe$/i, 'soffice.bin');
+    if (fs.existsSync(bin)) return bin;
+  }
+  return p;
+}
+
 function toPdf(docxPath) {
-  const soffice = process.env.SOFFICE_BIN || args.soffice || 'soffice';
+  const soffice = converter(process.env.SOFFICE_BIN || args.soffice || 'soffice');
   const pdf = docxPath.replace(/\.docx$/i, '.pdf');
   if (fs.existsSync(pdf)) fs.unlinkSync(pdf); // never trust a stale PDF from an earlier run
 

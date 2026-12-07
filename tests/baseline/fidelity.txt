@@ -7,7 +7,7 @@ Fourth-year Information Systems student looking for a tech internship (OJT) wher
 SKILLS
 Languages: JavaScript, TypeScript, PHP 8, SQL, HTML, CSS
 Front end: React, Next.js, Svelte 5, Tailwind CSS, Bootstrap 5, GSAP, WebGL, Web Audio API
-Additional: Attention to detail, C++, C#, Java, Problem solving, Teamwork, Adaptability, Machine learning, Technical documentation, Azure, Deep learning, ETL, Presentation skills, Research
+Additional: Attention to detail, C++, C#, Java, Problem solving, Teamwork, Adaptability, Machine learning, Technical documentation, Azure, Deep learning, ETL, Presentation skills, Research, Communication
 Back end: Node.js, PHP, MySQL, SQLite, Cloudflare D1, IndexedDB, REST APIs, Vercel Functions, XAMPP
 Cloud and DevOps: Cloudflare Workers, Vercel, Git and GitHub, PWA, Chrome Manifest V3
 Security: role-based access control, CSRF protection, prepared statements, input validation, secure file uploads

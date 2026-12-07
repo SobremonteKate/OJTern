@@ -41,8 +41,13 @@ fi
 
 # build-resume.js shells out to soffice; on Windows it is not on PATH, so find
 # the usual install locations instead of making SOFFICE_BIN mandatory.
+# soffice.exe is only a launcher in front of soffice.bin, and on some Windows
+# installs it never hands off: the build sat for minutes and reported the page
+# count as unverified. soffice.bin converts itself and exits, so try it first.
 if [ -z "${SOFFICE_BIN:-}" ]; then
   for candidate in \
+    "/c/Program Files/LibreOffice/program/soffice.bin" \
+    "/c/Program Files (x86)/LibreOffice/program/soffice.bin" \
     "/c/Program Files/LibreOffice/program/soffice.exe" \
     "/c/Program Files (x86)/LibreOffice/program/soffice.exe" \
     "/Applications/LibreOffice.app/Contents/MacOS/soffice" \
