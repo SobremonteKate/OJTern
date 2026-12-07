@@ -80,10 +80,88 @@ HEADINGS: dict[str, tuple[str, str]] = {
     "licenses and certifications": ("certs", "Licenses and Certifications"),
     "licenses & certifications": ("certs", "Licenses and Certifications"),
     "certifications and licenses": ("certs", "Certifications and Licenses"),
+    "certifications and awards": ("certs", "Certifications and Awards"),
+    "certifications & awards": ("certs", "Certifications and Awards"),
+    "awards and certifications": ("certs", "Certifications and Awards"),
+    "certificates and awards": ("certs", "Certifications and Awards"),
+    "trainings and certifications": ("certs", "Trainings and Certifications"),
+    "training and certifications": ("certs", "Trainings and Certifications"),
+    "seminars and trainings": ("certs", "Seminars and Trainings"),
     "awards": ("certs", "Awards"),
     "achievements": ("certs", "Achievements"),
     "honors": ("certs", "Honors"),
 }
+
+# Resume wording follows the site that produced the file: Workday writes "Work
+# Experience", LinkedIn "Experience", Canva "Technical Proficiencies", a school
+# template "MY JOURNEY". A section the exact table above does not know is read
+# by the words it is made of, so a new template needs no new table entry.
+# A line only counts as such a heading when every one of its (at most four)
+# words is a heading word: "Certificate in Cybersecurity" is content, because
+# "cybersecurity" is not one, and a job title such as "Software Engineer" never
+# matches at all.
+HEADING_WORDS = frozenset(
+    """
+    summary profile objective about me details information background
+    skills skill technical soft core key additional other relevant professional
+    proficiencies proficiency competencies technologies technology tools tool stack
+    experience work employment history career internships internship practicum ojt
+    projects project portfolio selected personal academic
+    education educational coursework
+    certifications certification certificates certificate licenses license
+    training trainings seminars seminar workshops workshop awards award honors honor
+    achievements achievement languages language interests interest hobbies hobby
+    references reference and of my the
+    """.split()
+)
+
+# First fragment found in the line decides its section.
+HEADING_FRAGMENTS: tuple[tuple[str, str, str], ...] = (
+    ("skill", "skills", "Skills"),
+    ("proficienc", "skills", "Technical Skills"),
+    ("competenci", "skills", "Competencies"),
+    ("technolog", "skills", "Technologies"),
+    ("tool", "skills", "Tools"),
+    ("stack", "skills", "Tech Stack"),
+    ("languag", "skills", "Languages"),
+    ("experience", "experience", "Experience"),
+    ("employment", "experience", "Work Experience"),
+    ("work history", "experience", "Work Experience"),
+    ("career history", "experience", "Work Experience"),
+    ("history", "experience", "Work History"),
+    ("internship", "experience", "Internships"),
+    ("practicum", "experience", "Internships"),
+    ("ojt", "experience", "Internships"),
+    ("project", "projects", "Projects"),
+    ("portfolio", "projects", "Projects"),
+    ("education", "education", "Education"),
+    ("academic", "education", "Education"),
+    ("coursework", "education", "Coursework"),
+    ("certificat", "certs", "Certifications"),
+    ("license", "certs", "Licenses"),
+    ("training", "certs", "Trainings"),
+    ("seminar", "certs", "Seminars"),
+    ("workshop", "certs", "Workshops"),
+    ("award", "certs", "Awards"),
+    ("honor", "certs", "Honors"),
+    ("achievement", "certs", "Achievements"),
+    ("summary", "summary", "Summary"),
+    ("profile", "summary", "Summary"),
+    ("objective", "summary", "Summary"),
+    ("about", "summary", "Summary"),
+    # A resume's own closing sections have no place in a one-page resume, so
+    # they are skipped with a warning instead of becoming a school or a skill.
+    ("interest", "ignore", "Interests"),
+    ("hobb", "ignore", "Interests"),
+    ("reference", "ignore", "References"),
+)
+
+# Words that open a heading without naming a section themselves:
+# "Professional Experience", "Key Technologies".
+QUALIFIER_WORDS = frozenset(
+    "my other core key additional relevant technical professional personal "
+    "selected academic soft work employment career".split()
+)
 
 DEGREE_WORDS = (
     "bs", "b.s", "ba", "b.a", "bsc", "bachelor", "associate", "master", "msc",
@@ -92,6 +170,10 @@ DEGREE_WORDS = (
 )
 
 IMPORT_MARKER = "imported from an uploaded resume"
+# Claims Kate made in the app while using an imported bank live in that bank, so
+# a re-import has to keep them even while it replaces the parsed notes.
+ATTESTED_SOURCE = "attested by Kate"
+ATTESTED_NOTE = Path("skills") / "attested.md"
 
 # A PDF made from a screenshot or a scanner carries no text at all. Saying so
 # plainly is the difference between a person retrying the same file forever and
@@ -217,7 +299,10 @@ def pdf_text(data: bytes) -> str:
     text = "\n".join(pages)
     if not text.strip():
         raise ValueError(PDF_NO_TEXT)
-    return text
+    # A PDF stores visual lines, not paragraphs: a sentence wrapped at the right
+    # margin arrives as two lines, and the second one then looked like a new
+    # heading (a project titled "tokens, login lockout, and safe file uploads.").
+    return _rejoin_wrapped(text)
 
 
 def read_resume(filename: str, data: bytes) -> str:
@@ -245,10 +330,41 @@ def _clean_lines(text: str) -> list[str]:
     return lines
 
 
+def _opens_a_section(words: Sequence[str]) -> bool:
+    """True when a line made of heading words actually introduces a section.
+
+    Every word of "Information Technology" is a heading word, but the line is a
+    field of study: reading it as a heading dropped the line and pushed the
+    school and its dates into a section of their own. A heading names its
+    section in the first word ("Certifications and Training") or after a
+    qualifier ("Professional Experience"). It can also end with a name the
+    table above already knows ("Information Technology Skills") — "Technology"
+    is not one of them, which is what keeps the field of study content.
+    """
+    if words[0] in QUALIFIER_WORDS or words[-1] in HEADINGS:
+        return True
+    return any(fragment in words[0] for fragment, _, _ in HEADING_FRAGMENTS)
+
+
 def _heading_for(line: str) -> tuple[str, str] | None:
     key = line.strip().strip(":").strip().lower()
     key = " ".join(key.split())
-    return HEADINGS.get(key)
+    known = HEADINGS.get(key)
+    if known:
+        return known
+    if not key or ":" in line or len(line) > 48:
+        return None
+    words = [word for word in re.split(r"[\s&/,]+", key) if word]
+    if not 1 <= len(words) <= 4:
+        return None
+    if not all(word in HEADING_WORDS for word in words):
+        return None
+    if not _opens_a_section(words):
+        return None
+    for fragment, kind, label in HEADING_FRAGMENTS:
+        if fragment in key:
+            return kind, label
+    return None
 
 
 def _strip_bullet(line: str) -> str:
@@ -259,20 +375,73 @@ def _is_bullet(line: str) -> bool:
     return bool(BULLET_RE.match(line))
 
 
+def _rejoin_wrapped(text: str) -> str:
+    """Merge lines a PDF broke at the right margin back into one line.
+
+    Only visible breaks are joined: the previous line reaches the page's margin
+    (or ends inside an open parenthesis) and stops without sentence punctuation,
+    while the next line continues it. A short line such as "Freelance Web
+    Developer" followed by "Self-employed, Remote" is two lines of a resume, not
+    one wrapped sentence, and stays apart.
+    """
+    lines = _clean_lines(text)
+    if len(lines) < 3:
+        return "\n".join(lines)
+    widths = sorted(len(line) for line in lines)
+    widest = widths[min(len(widths) - 1, int(len(widths) * 0.9))]
+    if widest < 40:
+        return "\n".join(lines)
+    margin = widest * 0.85
+
+    joined: list[str] = []
+    for line in lines:
+        previous = joined[-1] if joined else ""
+        if previous and _is_wrapped_tail(previous, line, margin):
+            joined[-1] = f"{previous} {line}"
+        else:
+            joined.append(line)
+    return "\n".join(joined)
+
+
+def _is_wrapped_tail(previous: str, line: str, margin: float) -> bool:
+    if not previous or not line:
+        return False
+    if _heading_for(line) or _is_bullet(line):
+        return False  # a new section or bullet always starts its own line
+    if _heading_for(previous) or previous.endswith((".", "!", "?", ":")):
+        return False
+    if previous.count("(") > previous.count(")"):
+        return True  # "Kolehiyo ... (Expected" + "2023 – 2027)"
+    if len(previous) < margin:
+        return False
+    return (
+        line[0].islower()
+        or line[0] in ")]}%/"
+        or previous.endswith((",", ";", "-", "–", "&"))
+    )
+
+
+def _without_cut_paren(text: str) -> str:
+    """Drop a parenthesis the old layout cut in half, e.g. "... (Expected"."""
+    if text.count("(") > text.count(")"):
+        text = re.sub(r"\s*\([^()]*$", "", text)
+    return text.strip(" -–—|,(（")
+
+
 def _take_dates(text: str) -> tuple[str, str]:
     """Split a trailing/embedded date range off a heading line."""
     match = DATE_RANGE_RE.search(text)
     if match:
         dates = f"{match.group('start')} – {match.group('end')}"
         rest = (text[: match.start()] + " " + text[match.end():]).strip(" -–—|,()")
-        return " ".join(rest.split()), dates
+        return _without_cut_paren(" ".join(rest.split())), dates
 
     match = SINGLE_DATE_RE.search(text)
     if match:
         dates = match.group(0)
         rest = (text[: match.start()] + " " + text[match.end():]).strip(" -–—|,()")
-        return " ".join(rest.split()), dates
-    return text.strip(" -–—|,()"), ""
+        return _without_cut_paren(" ".join(rest.split())), dates
+    return _without_cut_paren(text), ""
 
 
 def _pick_contact(lines: Sequence[str], parsed: ParsedResume) -> None:
@@ -406,8 +575,21 @@ def _skill_groups(lines: Sequence[str], default_label: str) -> list[SkillGroup]:
     return groups
 
 
-def _education_from(lines: Sequence[str]) -> list[Education]:
+def _has_degree_word(text: str) -> bool:
+    """True when `text` names a degree.
+
+    Whole words only: "Bacoor, Cavite" is a place, and a plain substring test
+    for "ba" turned it into a degree called "Bacoor".
+    """
+    return any(
+        re.search(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", text.lower())
+        for word in DEGREE_WORDS
+    )
+
+
+def _education_from(lines: Sequence[str], warnings: list[str]) -> list[Education]:
     entries: list[Education] = []
+    skipped: list[str] = []
     for line in lines:
         text = _strip_bullet(line)
         if not text:
@@ -416,6 +598,17 @@ def _education_from(lines: Sequence[str]) -> list[Education]:
             # Coursework bullets have no home in the education template block.
             continue
         rest, dates = _take_dates(text)
+        # "Dasmariñas, Cavite" is the location printed beside the school, not a
+        # school: an entry with no date and no degree word that is only a
+        # comma-joined place name would otherwise render as its own education.
+        if (
+            not dates
+            and "," in rest
+            and len(rest.split()) <= 3
+            and not _has_degree_word(rest)
+        ):
+            skipped.append(rest)
+            continue
         pieces = [piece.strip() for piece in re.split(r"\s+\|\s+|\s+[—–]\s+|,\s+", rest) if piece.strip()]
         if not pieces:
             continue
@@ -423,7 +616,7 @@ def _education_from(lines: Sequence[str]) -> list[Education]:
             (
                 index
                 for index, piece in enumerate(pieces)
-                if any(word in piece.lower() for word in DEGREE_WORDS)
+                if _has_degree_word(piece)
             ),
             None,
         )
@@ -433,6 +626,16 @@ def _education_from(lines: Sequence[str]) -> list[Education]:
         degree = pieces[degree_index]
         school = ", ".join(piece for index, piece in enumerate(pieces) if index != degree_index)
         entries.append(Education(school=school or pieces[0], degree=degree, dates=dates))
+    if skipped:
+        # One line per dropped line turned a misplaced location into eight
+        # warnings in a row, which reads as a wall of errors.
+        if len(skipped) == 1:
+            warnings.append(f"skipped “{skipped[0][:60]}” in Education: no school, degree or dates")
+        else:
+            warnings.append(
+                f"skipped {len(skipped)} education lines with no school, degree or dates, "
+                f"such as “{skipped[0][:60]}”"
+            )
     return entries
 
 
@@ -482,7 +685,11 @@ def parse_resume(text: str) -> ParsedResume:
         elif kind == "projects":
             parsed.projects.extend(_entries_from(body, project=True, warnings=parsed.warnings))
         elif kind == "education":
-            parsed.education.extend(_education_from(body))
+            parsed.education.extend(_education_from(body, parsed.warnings))
+        elif kind == "ignore":
+            parsed.warnings.append(
+                f"skipped the “{label}” section; a one-page resume has no place for it"
+            )
         elif kind == "certs":
             items = [_strip_bullet(line) for line in body if _strip_bullet(line)]
             if items:
@@ -492,6 +699,19 @@ def parse_resume(text: str) -> ParsedResume:
         raise ValueError(
             "We could not find any resume sections in that file. Use a resume with "
             "headings such as Experience, Projects, Education and Skills."
+        )
+    if headings and not parsed.experience and not parsed.projects:
+        # Silence here is how a resume from an unfamiliar template ended up in
+        # the summary only; say what was missing and what to do about it.
+        parsed.warnings.append(
+            "No jobs or projects were found. If your resume has them, save it as a .txt "
+            "file with headings such as Experience, Projects, Education and Skills, then upload that."
+        )
+    if len(parsed.education) > 3 and not parsed.cert_groups:
+        parsed.warnings.append(
+            f"{len(parsed.education)} lines were read as education and no certificates were found. "
+            "If a certificate or training was read as a school, upload a .txt version with a "
+            "“Certifications” heading above those lines."
         )
     return parsed
 
@@ -536,7 +756,7 @@ def _generated_only(bank_dir: Path) -> bool:
             content = path.read_text(encoding="utf-8")
         except OSError:
             return False
-        if IMPORT_MARKER not in content:
+        if IMPORT_MARKER not in content and ATTESTED_SOURCE not in content:
             return False
     return True
 
@@ -548,18 +768,28 @@ def write_bank(parsed: ParsedResume, bank_dir: Path) -> dict[str, int]:
     hand-written bank raises instead of deleting notes someone wrote.
     """
     bank_dir = Path(bank_dir)
+    kept_attested: str | None = None
     if bank_dir.exists() and any(bank_dir.rglob("*.md")):
         if not _generated_only(bank_dir):
             raise ValueError(
                 f"{bank_dir} contains notes that were not created by an import; "
                 "refusing to replace them."
             )
+        attested = bank_dir / ATTESTED_NOTE
+        if attested.is_file():
+            kept_attested = attested.read_text(encoding="utf-8")
         for child in bank_dir.iterdir():
             if child.is_dir():
                 shutil.rmtree(child)
             else:
                 child.unlink()
     bank_dir.mkdir(parents=True, exist_ok=True)
+    if kept_attested is not None:
+        # The uploaded resume cannot contain a claim made in the app afterwards,
+        # so a re-import would otherwise silently delete the skills Kate added.
+        attested = bank_dir / ATTESTED_NOTE
+        attested.parent.mkdir(parents=True, exist_ok=True)
+        attested.write_text(kept_attested, encoding="utf-8")
 
     counts = {"experience": 0, "projects": 0, "education": 0, "skills": 0, "certs": 0, "summary": 0}
 

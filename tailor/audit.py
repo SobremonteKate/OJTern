@@ -90,6 +90,7 @@ def audit_document(
     taxonomy: Taxonomy,
     verified_summary: str = "",
     verified_sentences: Sequence[str] = (),
+    exempt_lines: Sequence[str] = (),
 ) -> dict:
     """Check every rendered number and skill against the bank; report what fails."""
     paragraphs = extract_paragraphs(docx_path)
@@ -100,6 +101,10 @@ def audit_document(
     # The summary already passed verify(); auditing it twice would only produce
     # the same role-phrase exemption questions again.
     skipped = {" ".join(text.split()) for text in (*verified_sentences, verified_summary) if text.strip()}
+    # The renderer records the lines it filled from profile.json. Python never
+    # reads that file, so a headline such as "Full Stack Developer" is the
+    # person's own wording and cannot be judged against the bank.
+    skipped |= {" ".join(line.split()) for line in exempt_lines if line.strip()}
 
     violations: list[dict] = []
     seen: set[tuple[str, str, str]] = set()

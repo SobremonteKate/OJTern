@@ -262,6 +262,9 @@ function shrink(sel) {
     builtFrom: desired, pages, trimmed: log, slackTrimmed: slackLog,
     maxPages: MAX_PAGES,
     fileBase: buildFileBase(profile, args),
+    // Everything here came from profile.json, which Python never reads: the
+    // audit skips these lines instead of judging the person's own headline.
+    profileLines: Object.values(profile).filter((value) => typeof value === 'string' && value.trim()),
     analysisHash: ANALYSIS ? ANALYSIS.posting_hash || null : null,
     projects: sel.projects.map((p) => ({ id: p.id, score: score(p), bullets: p.bullets.length })),
     certGroups: sel.certs.map((c) => c.id),

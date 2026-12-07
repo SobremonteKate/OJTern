@@ -88,9 +88,18 @@ The first step reads a `.docx`, a `.pdf` (with selectable text) or a `.txt` / `.
 note per section into `vault/bank-imported/<your-name>/`: the summary, jobs, projects, education,
 skill groups and certifications. Text is copied exactly as written, never paraphrased. That folder
 is separate from `vault/bank`, so hand-written notes are never touched, and uploading the same
-resume again replaces only its imported folder. A scanned or photographed PDF is a picture, not
-text, so it cannot be read — open it in Word or Google Docs, type the text in, and save it as
+resume again replaces only its imported folder — the skills you attested there are kept. A scanned
+or photographed PDF is a picture, not text, so it cannot be read — open it in Word or Google Docs,
+type the text in, and save it as
 `.docx`. Uploading is local: the file goes to the app on `127.0.0.1` and nowhere else.
+
+Resume templates name their sections differently — Workday writes “Work Experience”, LinkedIn
+“Experience”, Canva “Technical Proficiencies” — and the app reads those variants, along with PDF line
+wraps and the usual bullet characters. The import screen always tells you what it found (how many
+jobs, projects, schools, skill groups and certificates). If a section comes out wrong, save your
+resume as a `.txt` file with the headings *Summary, Experience, Projects, Education, Skills,
+Certifications*, keep the text under each one, and upload that: a plain text file cannot be misread
+the way a two-column PDF layout can.
 
 ## Where your notes live
 

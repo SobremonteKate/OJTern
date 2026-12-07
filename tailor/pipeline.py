@@ -338,6 +338,7 @@ def build_documents(
             taxonomy,
             verified_summary=str(payload.get("summary") or ""),
             verified_sentences=[str(segment.get("text") or "") for segment in segments],
+            exempt_lines=selection.get("profileLines") or (),
         )
     except AuditError as error:
         audit = {

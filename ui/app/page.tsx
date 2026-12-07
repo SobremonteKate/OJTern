@@ -258,9 +258,10 @@ export default function Home() {
     }
   }, []);
 
-  const loadAttested = useCallback(async () => {
+  const loadAttested = useCallback(async (bank?: string) => {
     try {
-      const result = await request<{ entries: AttestedEntry[] }>("/api/attest");
+      const query = bank ? `?bank=${encodeURIComponent(bank)}` : "";
+      const result = await request<{ entries: AttestedEntry[] }>(`/api/attest${query}`);
       setAttested(result.entries);
     } catch {
       /* the panel stays empty while the backend is down */
@@ -285,7 +286,7 @@ export default function Home() {
             setOnline(true);
             setBankNotes(health.bank_notes ?? null);
             loadApplications();
-            loadAttested();
+            loadAttested(imported?.bank);
           }
         })
         .catch(() => !cancelled && setOnline(false));
@@ -295,7 +296,7 @@ export default function Home() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [loadApplications, loadAttested]);
+    }, [loadApplications, loadAttested, imported?.bank]);
 
   const projects = (analysis?.ranking ?? []).filter((entry) => entry.type === "project");
 
@@ -463,7 +464,10 @@ export default function Home() {
       const result = await request<{
         added: { id: string; name: string }[];
         already: { id: string; name: string }[];
-      }>("/api/attest", { method: "POST", body: JSON.stringify({ skills: skillIds, claims }) });
+      }>("/api/attest", {
+        method: "POST",
+        body: JSON.stringify({ skills: skillIds, claims, bank: imported?.bank }),
+      });
       const addedIds = new Set(result.added.map((item) => item.id));
       setAnalysis((previous) => {
         if (!previous) return previous;
@@ -478,7 +482,7 @@ export default function Home() {
           coverage: total ? covered / total : previous.coverage,
         };
       });
-      await loadAttested();
+      await loadAttested(imported?.bank);
       const names = result.added.map((item) => item.name);
       setNotice(
         names.length
@@ -529,7 +533,7 @@ export default function Home() {
     try {
       await request(`/api/attest/${encodeURIComponent(entry.id)}`, {
         method: "PATCH",
-        body: JSON.stringify({ claim: draft }),
+        body: JSON.stringify({ claim: draft, bank: imported?.bank }),
       });
       setClaimDrafts((previous) => {
         const next = { ...previous };
@@ -556,7 +560,8 @@ export default function Home() {
     setBusy(`remove-${entry.id}`);
     setError("");
     try {
-      await request(`/api/attest/${encodeURIComponent(entry.id)}`, { method: "DELETE" });
+      const query = imported?.bank ? `?bank=${encodeURIComponent(imported.bank)}` : "";
+      await request(`/api/attest/${encodeURIComponent(entry.id)}${query}`, { method: "DELETE" });
       setClaimDrafts((previous) => {
         const next = { ...previous };
         delete next[entry.id];

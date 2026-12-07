@@ -101,6 +101,7 @@ class ApplyRequest(AnalyzeRequest):
 class AttestUpdateRequest(BaseModel):
     skill: str | None = Field(default=None, description="correct the mapped dictionary id")
     claim: str | None = Field(default=None, description="replace the stored wording")
+    bank: str | None = Field(default=None, description="the bank the page is using")
 
 
 class SuggestRequest(BaseModel):
@@ -116,6 +117,9 @@ class AttestRequest(BaseModel):
     skills: list[str] = Field(min_length=1, max_length=40)
     claims: dict[str, str] | None = Field(
         default=None, description="skill id -> the phrase Kate actually typed"
+    )
+    bank: str | None = Field(
+        default=None, description="the bank the page is using; omit for vault/bank"
     )
 
 
@@ -162,6 +166,18 @@ def _bank_path(raw: str | None) -> Path:
             detail="that bank folder no longer exists — upload the resume again",
         )
     return bank
+
+
+def _attest_path(bank: str | None) -> Path:
+    """Where a claim is written: the bank in use, or the vault's own note.
+
+    An imported resume is its own bank, so a claim made while using it has to land
+    there. Writing it to vault/bank/skills/attested.md instead left the resume
+    unchanged, which read as "the skill was not added".
+    """
+    if not bank:
+        return ATTEST_PATH
+    return _bank_path(bank) / "skills" / "attested.md"
 
 
 def _analyze(text: str, method: str, bank: str | None = None) -> dict:
@@ -281,9 +297,9 @@ def deadnotes_endpoint(limit: int = 25) -> dict:
 
 
 @app.get("/api/attest")
-def attested_endpoint() -> dict:
-    """Every attested skill, newest claim first."""
-    return {"entries": sorted_entries(ATTEST_PATH)}
+def attested_endpoint(bank: str | None = None) -> dict:
+    """Every attested skill in the bank in use, newest claim first."""
+    return {"entries": sorted_entries(_attest_path(bank))}
 
 
 @app.patch("/api/attest/{skill_id}")
@@ -294,7 +310,7 @@ def update_attested_endpoint(skill_id: str, request: AttestUpdateRequest) -> dic
         result = update_entry(
             skill_id,
             Taxonomy.load(DEFAULT_SKILLS_PATH),
-            path=ATTEST_PATH,
+            path=_attest_path(request.bank),
             new_skill_id=request.skill,
             claim=request.claim,
         )
@@ -305,9 +321,9 @@ def update_attested_endpoint(skill_id: str, request: AttestUpdateRequest) -> dic
 
 
 @app.delete("/api/attest/{skill_id}")
-def remove_attested_endpoint(skill_id: str) -> dict:
+def remove_attested_endpoint(skill_id: str, bank: str | None = None) -> dict:
     try:
-        result = remove_skill(skill_id, path=ATTEST_PATH)
+        result = remove_skill(skill_id, path=_attest_path(bank))
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     _bank_bullets.cache_clear()
@@ -327,7 +343,7 @@ def attest_endpoint(request: AttestRequest) -> dict:
         result = attest_skills(
             request.skills,
             Taxonomy.load(DEFAULT_SKILLS_PATH),
-            path=ATTEST_PATH,
+            path=_attest_path(request.bank),
             claims=request.claims,
         )
     except ValueError as error:

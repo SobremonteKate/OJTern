@@ -48,6 +48,15 @@ tags: [cloud, aws]
 ---
 """
 
+SKILLS_ELSEWHERE = """---
+type: skills
+id: elsewhere
+label: Elsewhere
+tags: [docker]
+items: "Docker"
+---
+"""
+
 CERTS_NOTE = """---
 type: certs
 id: certs-cloud
@@ -99,7 +108,10 @@ def test_composed_summary_is_traceable(notes, taxonomy):
     assert len(result.text) <= 420
 
 
-def test_a_bank_without_facts_uses_its_own_summary(tmp_path, taxonomy):
+def test_a_bank_without_facts_still_composes_from_the_posting(tmp_path, taxonomy):
+    # An imported resume has no facts notes, so there is no proof sentence; the
+    # role and the posting's covered must-haves are still real, and the summary
+    # has to change with the posting instead of quoting the old one.
     bank = tmp_path / "bank"
     (bank / "summary").mkdir(parents=True)
     (bank / "summary" / "base.md").write_text(SUMMARY_NOTE, encoding="utf-8")
@@ -108,6 +120,20 @@ def test_a_bank_without_facts_uses_its_own_summary(tmp_path, taxonomy):
     notes = load_bank(bank)
 
     result = compose_summary(ANALYSIS, notes, taxonomy)
+    assert result.source == "composed"
+    assert result.checks["passed"] is True, result.checks["reasons"]
+    assert "React" in result.text
+    assert "Base summary text" not in result.text
+
+
+def test_a_bank_with_nothing_to_say_uses_its_own_summary(tmp_path, taxonomy):
+    bank = tmp_path / "bank"
+    (bank / "summary").mkdir(parents=True)
+    (bank / "summary" / "base.md").write_text(SUMMARY_NOTE, encoding="utf-8")
+    (bank / "skills").mkdir()
+    (bank / "skills" / "elsewhere.md").write_text(SKILLS_ELSEWHERE, encoding="utf-8")
+
+    result = compose_summary(ANALYSIS, load_bank(bank), taxonomy)
     assert result.source == "base-summary:base"
     assert result.text == "Base summary text kept as the fallback."
     assert result.checks["passed"] is True
@@ -117,7 +143,7 @@ def test_a_bank_without_facts_uses_its_own_summary(tmp_path, taxonomy):
 def test_a_bank_without_facts_or_summary_composes_nothing(tmp_path, taxonomy):
     bank = tmp_path / "bank"
     (bank / "skills").mkdir(parents=True)
-    (bank / "skills" / "core.md").write_text(SKILLS_NOTE, encoding="utf-8")
+    (bank / "skills" / "elsewhere.md").write_text(SKILLS_ELSEWHERE, encoding="utf-8")
 
     result = compose_summary(ANALYSIS, load_bank(bank), taxonomy)
     assert result.source == "none"

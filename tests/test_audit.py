@@ -108,6 +108,18 @@ def test_contact_lines_are_skipped(bank, taxonomy, tmp_path):
     assert report["ok"] is True
 
 
+def test_profile_lines_are_exempt(bank, taxonomy, tmp_path):
+    notes, _ = bank
+    headline = "Full Stack Developer — 4th year student"
+    docx = write_docx(tmp_path / "profile.docx", [headline, "React and Node.js"])
+
+    report = audit_document(docx, notes, taxonomy)
+    assert report["ok"] is False  # nothing in the bank says "Full Stack Developer"
+
+    report = audit_document(docx, notes, taxonomy, exempt_lines=[headline])
+    assert report["ok"] is True, report["violations"]
+
+
 def test_dates_from_frontmatter_are_allowed(bank, taxonomy, tmp_path):
     notes, _ = bank
     docx = write_docx(tmp_path / "dates.docx", ["Sample University 2019 - 2023"])

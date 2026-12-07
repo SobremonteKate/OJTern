@@ -14,6 +14,7 @@ import pytest
 
 from tailor.bank import load_bank
 from tailor.import_resume import (
+    _heading_for,
     docx_text,
     import_resume,
     parse_resume,
@@ -158,6 +159,268 @@ def test_a_pdf_resume_is_read_like_a_docx():
     assert parsed.skill_groups[0].items == ["JavaScript", "TypeScript", "PHP"]
 
 
+def test_a_pdf_line_wrap_keeps_one_bullet_and_one_entry():
+    # A PDF breaks a sentence at the right margin; the tail used to look like a
+    # new project, so the resume got a title made of "tokens, login lockout...".
+    lines = [
+        "KATE SANTOS",
+        "kate@example.com",
+        "",
+        "PROJECTS",
+        "Marle Hotel System | PHP 8, MySQL, Bootstrap",
+        "- Built a 3-role permission model (owner, manager, front desk) that keeps each staff console separate, with CSRF",
+        "tokens, login lockout, and safe file uploads.",
+        "- Designed an append-only sync model with per-field timestamps and tombstones, so 2+ devices converge without",
+        "overwriting each other.",
+    ]
+    parsed = parse_resume(read_resume("Kate-Santos-Resume.pdf", text_pdf(lines)))
+
+    assert [project.title for project in parsed.projects] == ["Marle Hotel System"]
+    assert parsed.projects[0].bullets == [
+        "Built a 3-role permission model (owner, manager, front desk) that keeps each staff console separate, with CSRF tokens, login lockout, and safe file uploads.",
+        "Designed an append-only sync model with per-field timestamps and tombstones, so 2+ devices converge without overwriting each other.",
+    ]
+
+
+def test_two_short_header_lines_are_still_two_lines():
+    lines = [
+        "EXPERIENCE",
+        "Freelance Web Developer",
+        "Self-employed, Remote",
+        "- Delivered 10+ client web projects end to end, from requirements and database design to deployment and support, across two businesses.",
+    ]
+    parsed = parse_resume(read_resume("Kate-Santos-Resume.pdf", text_pdf(lines)))
+
+    assert parsed.experience[0].title == "Freelance Web Developer"
+    assert parsed.experience[0].org == "Self-employed, Remote"
+
+
+def test_a_cut_off_parenthesis_is_rejoined():
+    lines = ["EDUCATION", "Kolehiyo ng Lungsod ng Dasmariñas (Expected", "2023 - 2027)"]
+    parsed = parse_resume(read_resume("Kate-Santos-Resume.pdf", text_pdf(lines)))
+
+    assert len(parsed.education) == 1
+    assert parsed.education[0].school == "Kolehiyo ng Lungsod ng Dasmariñas"
+    assert parsed.education[0].dates == "2023 – 2027"
+
+
+CERT_SECTION = """KATE SANTOS
+kate@example.com
+
+EDUCATION
+BS Information Systems | University of Santo Tomas | 2022 - 2026
+
+CERTIFICATIONS AND AWARDS
+- Certified in Cybersecurity (ISC2)
+- Data Analytics NC III (TESDA)
+"""
+
+
+def test_certifications_and_awards_is_its_own_section():
+    # The heading was unknown, so the certificates were parsed as more schools.
+    parsed = parse_resume(CERT_SECTION)
+
+    assert [entry.school for entry in parsed.education] == ["University of Santo Tomas"]
+    assert parsed.cert_groups[0].label == "Certifications and Awards"
+    assert parsed.cert_groups[0].items == [
+        "Certified in Cybersecurity (ISC2)",
+        "Data Analytics NC III (TESDA)",
+    ]
+
+
+ATS_VARIANTS = """JANE DELA CRUZ
+jane@example.com | +63 917 555 1234
+
+CAREER OBJECTIVE
+Information Systems student who likes small tools.
+
+TECHNICAL PROFICIENCIES
+Languages: JavaScript, TypeScript, PHP
+Frameworks: React, Node.js
+
+SELECTED PROJECTS
+Booking App | React, Node.js
+- Built a booking flow with role-based access control.
+
+WORK HISTORY
+IT Support Intern
+Northstar Cloud | Jun 2024 - Present
+- Resolved 40+ support tickets per month.
+
+ACADEMIC BACKGROUND
+BS Information Systems | University of Santo Tomas | 2022 - 2026
+
+CERTIFICATIONS & TRAINING
+- Certified in Cybersecurity (ISC2)
+
+INTERESTS
+Reading, running
+"""
+
+
+def test_headings_from_other_resume_sites_are_understood():
+    # Workday, LinkedIn and Canva all name the same sections differently; the
+    # importer reads the words a heading is made of, not one fixed table.
+    parsed = parse_resume(ATS_VARIANTS)
+
+    assert "small tools" in parsed.summary
+    assert [group.label for group in parsed.skill_groups] == ["Languages", "Frameworks"]
+    assert [project.title for project in parsed.projects] == ["Booking App"]
+    assert [job.title for job in parsed.experience] == ["IT Support Intern"]
+    assert [entry.degree for entry in parsed.education] == ["BS Information Systems"]
+    assert parsed.cert_groups[0].label == "Certifications"
+    assert parsed.cert_groups[0].items == ["Certified in Cybersecurity (ISC2)"]
+    assert any("Interests" in warning for warning in parsed.warnings)
+
+
+# Every word of these lines is a heading word, yet each is content: a field of
+# study, a duty, a skill group, a work-rights statement. Reading one as a
+# heading deletes the line and sends the lines under it to the wrong section.
+CONTENT_LINES = (
+    "Project Management",
+    "Work Authorization",
+    "Information Technology",
+    "Information Systems",
+    "Management Information Systems",
+    "Technical Support",
+    "Software Development",
+    "Web Development",
+    "Cloud Technologies",
+    "Technical Writing",
+    "Academic Writing",
+    "Team Work",
+    "Software Tools",
+    "Personal Details",
+)
+
+
+def test_lines_that_are_content_are_not_read_as_headings():
+    for line in CONTENT_LINES:
+        assert _heading_for(line) is None, line
+
+
+def test_heading_words_still_name_real_sections():
+    # The malformed heading is rejected only when its section word is missing
+    # from the start; headings that lead with a qualifier or end with a section
+    # noun keep working.
+    expected = {
+        "Professional Experience": "experience",
+        "Work Experience": "experience",
+        "Project Details": "projects",
+        "Core Competencies": "skills",
+        "Technical Skills": "skills",
+        "Key Technologies": "skills",
+        "Education and Training": "education",
+        "Training and Experience": "experience",
+        "Certifications and Awards": "certs",
+        "Information Technology Skills": "skills",
+        "Relevant Coursework": "education",
+        "Additional Skills": "skills",
+        "Achievements": "certs",
+        "Languages": "skills",
+        "Interests": "ignore",
+    }
+    for line, kind in expected.items():
+        hit = _heading_for(line)
+        assert hit is not None and hit[0] == kind, line
+
+
+def test_a_field_of_study_is_not_its_own_section():
+    # An education block that prints the school, the major and the dates on
+    # separate lines: the major must stay where it is, not become a section.
+    text = (
+        "KATE SANTOS\nkate@example.com\n\n"
+        "EDUCATION\n"
+        "University of Santo Tomas\n"
+        "Information Technology\n"
+        "2022 - 2026\n"
+    )
+    parsed = parse_resume(text)
+
+    assert [entry.school for entry in parsed.education] == [
+        "University of Santo Tomas",
+        "Information Technology",
+    ]
+    assert parsed.skill_groups == []
+
+
+def test_skill_lines_that_look_like_headings_stay_in_the_skills_section():
+    text = (
+        "KATE SANTOS\nkate@example.com\n\n"
+        "SKILLS\n"
+        "Languages: Python, JavaScript\n"
+        "Project Management\n"
+        "Work Authorization\n"
+    )
+    parsed = parse_resume(text)
+
+    assert [(group.label, group.items) for group in parsed.skill_groups] == [
+        ("Languages", ["Python", "JavaScript"]),
+        ("Skills", ["Project Management", "Work Authorization"]),
+    ]
+
+
+def test_a_location_beside_a_school_is_not_its_own_school():
+    text = (
+        "KATE SANTOS\nkate@example.com\n\nEDUCATION\n"
+        "Dasmariñas, Cavite\n"
+        "BS Information Systems | Kolehiyo ng Lungsod ng Dasmariñas | 2022 - 2026\n"
+    )
+    parsed = parse_resume(text)
+
+    assert [entry.degree for entry in parsed.education] == ["BS Information Systems"]
+    assert any("Dasmariñas, Cavite" in warning for warning in parsed.warnings)
+
+
+def test_many_skipped_education_lines_give_one_warning():
+    text = (
+        "KATE\nkate@example.com\n\n"
+        "EDUCATION\n"
+        "BS Information Systems | University A | 2022 - 2026\n"
+        "Dasmariñas, Cavite\n"
+        # "Bacoor" starts with "ba", which a substring test read as a degree.
+        "Bacoor, Cavite\n"
+        "Manila, Philippines\n"
+    )
+    parsed = parse_resume(text)
+
+    skipped = [warning for warning in parsed.warnings if "no school, degree or dates" in warning]
+    assert len(skipped) == 1
+    assert "3 education lines" in skipped[0]
+    assert "Dasmariñas, Cavite" in skipped[0]
+
+
+def test_a_resume_without_headings_says_so_once():
+    parsed = parse_resume("KATE SANTOS\nkate@example.com\n\nNo headings in this file at all.\n")
+
+    # The summary-only message already explains the empty sections; a second
+    # "no jobs or projects" warning next to it is noise.
+    assert len(parsed.warnings) == 1
+    assert "summary only" in parsed.warnings[0]
+
+
+def test_many_education_lines_without_certificates_is_flagged():
+    text = (
+        "KATE\nkate@example.com\n\nEDUCATION\n"
+        "BS Information Systems | University A | 2022 - 2026\n"
+        "Analysts, Python Essentials 2, Subnetting Mastery, Hardware and Upgrade Support\n"
+        "Data and Cloud: Data Analytics NC III (TESDA); Introduction to Cloud 101 (AWS Education)\n"
+        "Cybersecurity: Ethical Hacker (Cisco Networking Academy)\n"
+    )
+    parsed = parse_resume(text)
+
+    assert len(parsed.education) > 3
+    assert any("no certificates were found" in warning for warning in parsed.warnings)
+
+
+def test_an_unreadable_section_says_what_to_do():
+    text = "JANE\njane@example.com\n\nMY JOURNEY\n- Did a thing\n\nSKILLS\nLanguages: JavaScript\n"
+    parsed = parse_resume(text)
+
+    assert not parsed.experience and not parsed.projects
+    assert any("save it as a .txt" in warning for warning in parsed.warnings)
+
+
 def test_a_scanned_pdf_says_it_has_no_text():
     with pytest.raises(ValueError) as error:
         pdf_text(blank_pdf())
@@ -227,6 +490,21 @@ def test_reimport_replaces_only_generated_notes(tmp_path):
     write_bank(parsed, bank)
     write_bank(parsed, bank)  # a second upload of the same resume is fine
     assert len(load_bank(bank)) == 7
+
+
+def test_reimport_keeps_the_skills_attested_in_that_bank(tmp_path):
+    bank = tmp_path / "bank"
+    write_bank(parse_resume(RESUME), bank)
+    attested = bank / "skills" / "attested.md"
+    attested.write_text(
+        "---\ntype: skills\nid: attested\nlabel: Additional\nitems: Docker\nsource: attested by Kate\n---\n",
+        encoding="utf-8",
+    )
+
+    write_bank(parse_resume(RESUME), bank)  # uploading the resume again
+
+    assert attested.is_file()
+    assert "attested by Kate" in attested.read_text(encoding="utf-8")
 
 
 def test_import_refuses_to_delete_hand_written_notes(tmp_path):

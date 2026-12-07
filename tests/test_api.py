@@ -197,6 +197,27 @@ def test_attest_records_the_claim_in_a_bank_note(client, tmp_path):
     assert junk.status_code == 400
 
 
+def test_attest_while_using_an_imported_resume_writes_to_that_bank(client, tmp_path):
+    imported = client.post(
+        "/api/import",
+        json={
+            "filename": "jane.txt",
+            "content_base64": base64.b64encode(RESUME_TEXT.encode("utf-8")).decode("ascii"),
+        },
+    ).json()
+
+    added = client.post("/api/attest", json={"skills": ["docker"], "bank": imported["bank"]})
+    assert added.status_code == 200, added.text
+    note = Path(added.json()["path"])
+    assert note.is_file()
+    assert "imports" in note.parts  # the bank the resume is using, not vault/bank
+    assert not (tmp_path / "attested.md").exists()  # the vault's own note is untouched
+
+    listed = client.get("/api/attest", params={"bank": imported["bank"]})
+    assert [entry["id"] for entry in listed.json()["entries"]] == ["docker"]
+    assert client.get("/api/attest").json()["entries"] == []
+
+
 def test_suggest_in_own_words_then_confirm(client, tmp_path):
     suggest = client.post("/api/attest/suggest", json={"text": "Linux server administration"})
     assert suggest.status_code == 200, suggest.text

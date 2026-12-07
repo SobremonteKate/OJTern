@@ -182,56 +182,24 @@ def compose_summary(
 
     facts = list(facts if facts is not None else load_facts(notes))
 
-    # No facts note means no proof sentence, and the role templates describe one
-    # student's situation. Reusing them for someone else's uploaded resume would
-    # put words in their mouth, so use their own summary note verbatim (or no
-    # summary at all) instead of composing one.
-    if not facts:
-        fallback = _base_summary(notes, posting_tags)
-        fallback_text = str(fallback.data.get("text") or "").strip() if fallback else ""
-        if fallback_text and fallback:
-            source = {
-                "kind": "summary",
-                "id": fallback.id,
-                "label": f"summary note {fallback.id}",
-            }
-            return ComposedSummary(
-                text=fallback_text,
-                source=f"base-summary:{fallback.id}",
-                checks={
-                    "passed": True,
-                    "reasons": [],
-                    "used": {"fact": None, "skills": [], "cert_groups": []},
-                    "mode": "summary-note",
-                },
-                segments=(({"text": fallback_text, "source": source}),),
-            )
-        return ComposedSummary(
-            text="",
-            source="none",
-            checks={
-                "passed": True,
-                "reasons": [],
-                "used": {"fact": None, "skills": [], "cert_groups": []},
-                "mode": "no-facts",
-            },
-            segments=(),
-        )
-
-    # If a certificate sentence already lists the certifications, do not also
-    # quote a certification claim as the proof sentence.
-    proof_candidates = facts
-    if cert_labels:
-        proof_candidates = [fact for fact in facts if "certif" not in fact.claim.lower()] or facts
-    # A proof sentence that repeats the skills sentence reads like padding.
-    if skill_names:
-        names = [name.lower() for name in skill_names]
-        proof_candidates = [
-            candidate
-            for candidate in proof_candidates
-            if not any(name in candidate.claim.lower() for name in names)
-        ] or proof_candidates
-    fact = choose_fact(proof_candidates, posting_tags)
+    # No facts note means no proof sentence: an imported resume has none, and
+    # inventing one would break the rule that every number comes from a note.
+    fact = None
+    if facts:
+        # If a certificate sentence already lists the certifications, do not also
+        # quote a certification claim as the proof sentence.
+        proof_candidates = facts
+        if cert_labels:
+            proof_candidates = [item for item in facts if "certif" not in item.claim.lower()] or facts
+        # A proof sentence that repeats the skills sentence reads like padding.
+        if skill_names:
+            names = [name.lower() for name in skill_names]
+            proof_candidates = [
+                candidate
+                for candidate in proof_candidates
+                if not any(name in candidate.claim.lower() for name in names)
+            ] or proof_candidates
+        fact = choose_fact(proof_candidates, posting_tags)
 
     role_sentence = str(templates["sentences"]["role"]).format(
         article=_article(role_phrase), role=role_phrase
@@ -308,6 +276,41 @@ def compose_summary(
         elif drop == "skills" and skills_sentence:
             parts = [part for part in parts if part["text"] != skills_sentence]
             skill_names = []
+
+    # With no facts note the only content is what the posting and the bank agree
+    # on. A lone role sentence says nothing about the person, so in that case the
+    # resume's own summary is the better answer.
+    if fact is None and len(parts) == 1:
+        fallback = _base_summary(notes, posting_tags)
+        fallback_text = str(fallback.data.get("text") or "").strip() if fallback else ""
+        if fallback_text and fallback:
+            source = {
+                "kind": "summary",
+                "id": fallback.id,
+                "label": f"summary note {fallback.id}",
+            }
+            return ComposedSummary(
+                text=fallback_text,
+                source=f"base-summary:{fallback.id}",
+                checks={
+                    "passed": True,
+                    "reasons": [],
+                    "used": {"fact": None, "skills": [], "cert_groups": []},
+                    "mode": "summary-note",
+                },
+                segments=(({"text": fallback_text, "source": source}),),
+            )
+        return ComposedSummary(
+            text="",
+            source="none",
+            checks={
+                "passed": True,
+                "reasons": [],
+                "used": {"fact": None, "skills": [], "cert_groups": []},
+                "mode": "no-facts",
+            },
+            segments=(),
+        )
 
     segments = tuple(parts)
     text = " ".join(part["text"].strip() for part in parts if part["text"].strip())

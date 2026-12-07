@@ -804,13 +804,25 @@ def skills_command(args: argparse.Namespace) -> int:
 
 
 def audit_command(args: argparse.Namespace) -> int:
+    import json
+
     from .audit import AuditError, audit_document
     from .bank import load_bank
     from .taxonomy import Taxonomy
 
+    # A build writes the lines it took from profile.json into its selection
+    # file; skipping them keeps the person's own headline out of the verdict.
+    exempt: tuple = ()
+    selection_path = Path(args.docx).with_suffix(".selection.json")
+    if selection_path.is_file():
+        try:
+            exempt = tuple(json.loads(selection_path.read_text(encoding="utf-8")).get("profileLines") or ())
+        except (OSError, json.JSONDecodeError):
+            exempt = ()
+
     try:
         report = audit_document(
-            Path(args.docx), load_bank(args.bank), Taxonomy.load(args.skills)
+            Path(args.docx), load_bank(args.bank), Taxonomy.load(args.skills), exempt_lines=exempt
         )
     except AuditError as error:
         print(f"error: {error}", file=sys.stderr)
