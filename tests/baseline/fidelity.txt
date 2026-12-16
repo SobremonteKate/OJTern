@@ -49,5 +49,7 @@ Bachelor of Science in Information Systems, Dasmariñas, Cavite
 CERTIFICATIONS AND AWARDS
 Data and Cloud: Data Analytics NC III (TESDA); Introduction to Cloud 101 (AWS Education, Sep 2026)
 Cybersecurity: Ethical Hacker and Introduction to Cybersecurity (Cisco Networking Academy, Mar 2025)
-DICT x Cisco Networking Academy (Sep – Nov 2026): Network Support and Security, Data and Tools for Defense Analysts, IT Customer Support Basics, Python Essentials 2, Subnetting Mastery, Hardware and Upgrade Support
+Security and Networking (Cisco, Sep – Nov 2026): Network Support and Security; Data and Tools for Defense Analysts
+Python and Networking (Cisco, Sep – Nov 2026): Python Essentials 2; Subnetting Mastery
+IT Support (Cisco, Sep – Nov 2026): IT Customer Support Basics; Hardware and Upgrade Support
 Awards: With High Honors and Best in Work Immersion, Emilio Aguinaldo College

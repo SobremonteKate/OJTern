@@ -31,6 +31,8 @@ from typing import Sequence
 import yaml
 from pypdf import PdfReader
 
+from .taxonomy import Taxonomy
+
 TAG_RE = re.compile(r"<[^>]+>")
 BULLET_RE = re.compile(r"^(?:[\u2022\u2023\u25cf\u25aa\u2027\-*]|\d{1,2}[.)])\s+")
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -873,21 +875,32 @@ def write_bank(parsed: ParsedResume, bank_dir: Path) -> dict[str, int]:
         )
         counts["skills"] += 1
 
-    cert_ids = _unique_ids([group.label for group in parsed.cert_groups])
-    for index, (group, note_id) in enumerate(zip(parsed.cert_groups, cert_ids)):
-        _write(
-            bank_dir / "certs" / f"{note_id}.md",
-            {
-                "type": "certs",
-                "id": note_id,
-                "label": group.label,
-                "items": ", ".join(group.items),
-                "always": True,
-                "order": index,
-                "weight": 3,
-                "source": "imported from an uploaded resume",
-            },
+    # One note per certificate line, not one per section: a section that lists
+    # six certificates under one tag set put "IT Customer Support Basics" in a
+    # cloud summary. Each line gets the dictionary ids its own wording matches,
+    # scanned without the bracketed issuer and date, because "(Cisco)" is where
+    # the certificate came from, not what it teaches. A line the dictionary
+    # cannot classify stays `always`, or it would never be printed at all.
+    taxonomy = Taxonomy.load()
+    cert_lines = [(group.label, line) for group in parsed.cert_groups for line in group.items]
+    cert_ids = _unique_ids([line for _, line in cert_lines])
+    for index, ((label, line), note_id) in enumerate(zip(cert_lines, cert_ids)):
+        tags = sorted(
+            {hit.skill.id for hit in taxonomy.find(re.sub(r"\([^)]*\)", " ", line))}
         )
+        front = {
+            "type": "certs",
+            "id": note_id,
+            "label": label,
+            "items": line,
+            "always": not tags,
+            "order": index,
+            "weight": 3,
+            "source": "imported from an uploaded resume",
+        }
+        if tags:
+            front["tags"] = tags
+        _write(bank_dir / "certs" / f"{note_id}.md", front)
         counts["certs"] += 1
 
     return counts

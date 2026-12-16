@@ -19,10 +19,9 @@ from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 from .bank import Note
-from .compose import bank_skill_ids
+from .compose import NUMBER_RE, bank_skill_ids
 from .taxonomy import Taxonomy
 
-NUMBER_RE = re.compile(r"\d[\d,]*")
 TAG_RE = re.compile(r"<[^>]+>")
 # Lines that belong to the contact block, which profile.json supplies.
 CONTACT_RE = re.compile(

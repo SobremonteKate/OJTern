@@ -145,8 +145,63 @@ def build_analysis(posting_text: str, options: Options | None = None) -> dict:
         # Skills groups: posting-relevant items first, tail trimmed. The renderer
         # applies this plan; the bank itself is never edited.
         analysis["skills_plan"] = plan_skill_groups(analysis, notes, taxonomy)
+        # Certificate groups: the same notes, in the same order, that the
+        # renderer will print. The UI lists them before a build.
+        analysis["certs_plan"] = plan_cert_groups(analysis, notes)
 
     return analysis
+
+
+def plan_cert_groups(analysis: Mapping, notes: Sequence) -> list[dict]:
+    """Certificate notes the renderer will print, in print order.
+
+    Mirrors build-resume.js: a note prints when it is marked `always` or one of
+    its tags is one of the posting's tags (and with no tags, every note prints).
+    Notes that match the posting print first, sorted by their ranking score and
+    then by how many tags they share; `always` notes come after them. Ties keep
+    the bank's file order (`order` first, then file name).
+    """
+    wanted = {
+        part.strip().lower()
+        for tag in analysis.get("tags") or []
+        for part in str(tag).split(",")
+        if part.strip()
+    }
+    scores = {
+        str(entry.get("id")): int(float(entry.get("score") or 0) * 1000 + 0.5)
+        for entry in analysis.get("ranking") or []
+    }
+
+    def overlap(note) -> int:
+        tags = {str(tag).lower() for tag in note.data.get("tags") or []}
+        return len(tags & wanted)
+
+    def order(note) -> float:
+        value = note.data.get("order")
+        return 999 if value is None else float(value)
+
+    certs = [note for note in notes if note.path.parent.name == "certs"]
+    certs.sort(key=order)
+    kept = [
+        note
+        for note in certs
+        if note.data.get("always") or not wanted or overlap(note) > 0
+    ]
+    kept.sort(
+        key=lambda note: (
+            1 if note.data.get("always") else 0,
+            -scores.get(note.id, 0),
+            -overlap(note),
+        )
+    )
+    return [
+        {
+            "id": note.id,
+            "label": str(note.data.get("label") or note.title),
+            "items": str(note.data.get("items") or ""),
+        }
+        for note in kept
+    ]
 
 
 MAX_REPHRASE_CANDIDATES = 6

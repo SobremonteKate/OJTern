@@ -156,7 +156,10 @@ function render(sel, profile) {
     experience: sel.experience.map((e) => ({ title: e.title, org: e.org, dates: e.dates, bullets: e.bullets })),
     projects: sel.projects.map((p) => ({ title: p.title, url: p.url || '', tech: p.tech || '', bullets: p.bullets })),
     education: sel.education.map((e) => ({ school: e.school, dates: e.dates, degree: e.degree, bullets: e.bullets })),
+    // The certificate heading sits inside a hasCerts block in the template, so
+    // it disappears when no certificate note matched the posting.
     certGroups: sel.certs.map((c) => ({ label: c.label, items: c.items })),
+    hasCerts: sel.certs.length > 0,
   });
   // Copy file entries only: ZIP folder entries can break cloud co-editing (note: PizZip's remove() on a folder deletes its contents too).
   const out = new PizZip();
@@ -208,16 +211,19 @@ async function pageCount(pdfPath) {
 }
 
 // ---------- shrink until it fits ----------
+// A bullet costs a line or two; a whole project costs its heading and every
+// bullet under it. Give up the cheapest item first, so a resume that is one line
+// over keeps its projects instead of losing the lowest-ranked one.
 function shrink(sel) {
-  if (sel.projects.length > MIN_PROJECTS) {
-    const low = [...sel.projects].sort((a, b) => score(a) - score(b))[0];
-    sel.projects = sel.projects.filter((p) => p !== low);
-    return `dropped project "${low.title}"`;
-  }
   const trimmable = sel.projects.filter((p) => p.bullets.length > 1).sort((a, b) => score(a) - score(b))[0];
   if (trimmable) {
     trimmable.bullets.pop();
     return `trimmed a bullet from "${trimmable.title}"`;
+  }
+  if (sel.projects.length > MIN_PROJECTS) {
+    const low = [...sel.projects].sort((a, b) => score(a) - score(b))[0];
+    sel.projects = sel.projects.filter((p) => p !== low);
+    return `dropped project "${low.title}"`;
   }
   const idx = [...sel.certs].map((c, i) => [c, i]).reverse().find(([c]) => !c.always);
   if (idx) {

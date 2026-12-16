@@ -2,9 +2,27 @@
 #
 # The composer may only fill these slots with text it can trace:
 #   {role}    role phrase from `roles` below (wording, not a claim)
-#   {skills}  skill names taken from the bank, filtered to the posting's musts
-#   {certs}   certificate group labels from the bank
-# and it inserts one proof sentence that is copied verbatim from a facts note.
+#   {skills}  up to four skill names taken from the bank, filtered to the posting's
+#             musts and nice-to-haves, tools before technical practices before
+#             qualities ("Deployment" follows Git, and "Communication" or
+#             "Attention to detail" are only used when the bank has nothing else)
+#   {certs}   certificate names taken from the bank's certificate notes (the real
+#             certificate, with its issuer in brackets: "Data Analytics NC III
+#             (TESDA)"), or the note's label when it has no items. A note counts
+#             when its tags match the posting's, directly or through the
+#             dictionary, or when it is marked `always` -- an uploaded resume
+#             tags nothing, so `always` is the only signal it has
+# and it inserts one or two proof sentences copied verbatim from the bank: a
+# facts note first, then a sentence from one of the person's experience bullets
+# (an imported resume never has facts notes). When no proof sentence can be
+# found, the bank's own summary note is kept instead: role plus skill names is a
+# list, and the person's saved paragraph reads better. That paragraph is never
+# rewritten or trimmed, but its numbers are checked against the rest of the bank
+# and any dictionary skill no note mentions is shown as a note.
+#
+# When a sentence does not fit the limits below, the least relevant certificate
+# goes first, then the second proof sentence, then the lowest-ranked skill -- one
+# item at a time, so a long certificate list still keeps a certificate.
 #
 # Static wording deliberately contains no numbers or skill names: every number
 # must come from a facts note, and every skill must exist in the bank, so

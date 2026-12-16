@@ -484,6 +484,35 @@ def test_write_bank_round_trips_through_the_loader(tmp_path):
     assert project.data["tech"] == "React, Node.js, SQLite"
 
 
+def test_one_certificate_note_per_line_with_its_own_tags(tmp_path):
+    resume = RESUME.replace(
+        "- Certified in Cybersecurity (ISC2)\n",
+        "- Certified in Cybersecurity (ISC2)\n"
+        "- Data Analytics NC III (TESDA)\n"
+        "- IT Customer Support Basics (Cisco)\n"
+        "- With High Honors and Best in Work Immersion\n",
+    )
+    counts = write_bank(parse_resume(resume), tmp_path / "bank")
+
+    assert counts["certs"] == 4
+    notes = [note for note in load_bank(tmp_path / "bank") if note.type == "certs"]
+    by_item = {note.data["items"]: note.data for note in notes}
+    assert list(by_item) == [
+        "Certified in Cybersecurity (ISC2)",
+        "Data Analytics NC III (TESDA)",
+        "IT Customer Support Basics (Cisco)",
+        "With High Honors and Best in Work Immersion",
+    ]
+    assert by_item["Certified in Cybersecurity (ISC2)"]["tags"] == ["cybersecurity"]
+    assert by_item["Data Analytics NC III (TESDA)"]["tags"] == ["data-analysis"]
+    # "Cisco" is the issuer, so it must not become a tag that pulls the support
+    # certificate into every posting that mentions Cisco.
+    assert by_item["IT Customer Support Basics (Cisco)"]["tags"] == ["customer-support"]
+    # Nothing to match on, so this one has to print everywhere.
+    assert by_item["With High Honors and Best in Work Immersion"]["always"] is True
+    assert by_item["Certified in Cybersecurity (ISC2)"]["always"] is False
+
+
 def test_reimport_replaces_only_generated_notes(tmp_path):
     parsed = parse_resume(RESUME)
     bank = tmp_path / "bank"

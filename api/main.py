@@ -41,6 +41,7 @@ from tailor.pipeline import (
     Options,
     build_analysis,
     build_documents,
+    plan_cert_groups,
     relative_to_root,
     slugify,
 )
@@ -199,6 +200,10 @@ def _with_bullets(analysis: dict, bank: Path) -> dict:
     for entry in analysis.get("ranking") or []:
         if entry.get("type") == "project":
             entry["bullets"] = bullets.get(entry["id"], [])
+    # Analyses saved before the certificate list existed get the same list on
+    # load, so editing an older application still shows what will print.
+    if "certs_plan" not in analysis:
+        analysis["certs_plan"] = plan_cert_groups(analysis, load_bank(bank))
     return analysis
 
 

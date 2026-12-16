@@ -2,6 +2,130 @@
 
 Numbers live here after every phase (roadmap rule 6).
 
+## Certificate notes: one group per kind (2026-12-09)
+
+`vault/bank/certs/dict-cisco.md` listed six certificates under one tag set, so the
+certificate sentence named `IT Customer Support Basics` on cloud and security postings.
+It is now three notes, each carrying only the tags of the certificates inside it:
+`security-and-networking`, `python-and-networking` and `it-support`.
+
+- **Cloud posting** now composes `Certified in Python Essentials 2, Subnetting Mastery and
+  Data Analytics NC III (TESDA)` instead of the saved paragraph.
+- **Security posting** now composes `Certified in Network Support and Security, Data and
+  Tools for Defense Analysts and Ethical Hacker and Introduction to Cybersecurity (Cisco
+  Networking Academy)`.
+- **Support posting** now composes `Certified in IT Customer Support Basics, Hardware and
+  Upgrade Support and Network Support and Security`.
+- **Bug found by the split:** `NUMBER_RE` was `\d[\d,]*`, so the comma in `Python Essentials
+  2, Subnetting Mastery` became part of the number (`2,`) and failed the number check,
+  falling back to the saved paragraph. It is now `\d+(?:,\d{3})*`.
+
+The imported bank had the same problem in a worse form: `vault/bank-imported/kate-sobremonte/
+certs/certifications-and-awards.md` held every certificate in one `always` note, so nothing
+was filtered. It is now split the same way, with `data-and-cloud` and `cybersecurity` kept
+`always` so an unrelated posting still keeps the general credentials.
+
+`import_resume.py` now writes one certificate note per certificate line, with the
+kinds the line's own wording matches, scanned without the bracketed
+issuer and date. A line the dictionary cannot classify is written `always`, so it still
+prints; a re-import keeps the split instead of rebuilding one grouped note.
+
+**Shrink order.** `build-resume.js` now trims a bullet from the lowest-scored project
+before it drops a project, so a resume one line over keeps its projects instead of losing
+the lowest-ranked one. All seven applications were rebuilt with leave-slack on the same
+day: each keeps four projects, loses one bullet, and stays on one page. No PDF shows `IT
+Customer Support Basics`.
+
+**Cloud coverage.** `vault/bank/skills/networking.md` now reads "TCP/IP and subnetting
+(Cisco Subnetting Mastery)", so the cloud posting covers 5 of 9 must-haves instead of 4
+and loses one bullet instead of a project. Bash, DNS, Docker and Linux administration are
+deliberately not claimed: no bank note shows that work. The `dns` tag on the Subnetting
+Mastery certificate was removed for the same reason.
+
+## Summary composer — certificates, budget, saved-paragraph checks (2026-12-08)
+
+Eight follow-ups to the tailored summary, all in `tailor/compose.py` unless noted.
+The rule is unchanged: sentences are templates plus bank text copied verbatim.
+
+### Verification
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Python suite | `python -m pytest -q` | **204 passed** (36 composer tests, 4 new matrix tests) |
+| Summary matrix | `python -m eval.summary_report` | 10 scenarios, **10/10 expectations**, 7 composed / 1 saved / 2 nothing, `verify()` 10/10 |
+| TypeScript | `npx tsc --noEmit` in `ui/` | clean |
+| UI export | `npm run build` in `ui/` | built, `ui/out` regenerated |
+| Real banks | `tailor analyze` on 4 sample postings × both Kate's bank and the imported one | every summary included the new behaviour; imported bank now composes certificates |
+
+### What changed
+
+- **Uploaded resumes get a certificate sentence.** Relevance used to require a tag
+  intersection, and `import_resume.py` writes certificate notes with no tags, so every
+  user who uploaded a resume lost the sentence. A note marked `always` (which the importer
+  writes, and which the renderer already prints on every resume) now counts.
+- **Certificate relevance goes through the dictionary**, the way skills already did. A
+  posting saying "Amazon Web Services" now reaches an `aws`-tagged note; the exact tag
+  match still works, so `cloud` tags do not stop matching.
+- **The budget trims items, not sentences.** Certificates go one at a time (then the
+  second proof, then the lowest-ranked skill), so three long certificate names leave one
+  certificate instead of none. `checks["dropped"]` names what was left out.
+- **A saved summary is checked, not rubber-stamped.** It used to be returned with
+  `passed: true` and no checks at all. Its numbers must now appear in a bank note other
+  than the summary itself; a dictionary skill no note mentions is reported as a note
+  (`checks["notes"]`), because the paragraph is the person's own sentence.
+- **Off-domain postings can still get a proof sentence.** When the dictionary names no
+  must/nice skill for a posting (marketing, finance), two shared content words are
+  enough; one word is not, and technical postings keep the old gate.
+- **A credential initialism is not an issuer.** `Certified Public Accountant (CPA)` stays
+  one credential; `(Remote)` is not an issuer either.
+- **Tidy-ups:** `used["certificates"]` replaces the misnamed `cert_groups`, the second
+  proof is deduplicated against every chosen proof (not just the first), and an unused
+  variable is gone.
+- **UI** (`ui/app/page.tsx`): the badge says which of the three outcomes happened, a
+  "where each sentence comes from" list shows every sentence's bank note, dropped items
+  and unsupported wording are listed, and the saved-summary explanation is plain language.
+- **New harness:** `eval/summary_report.py` (10-scenario matrix, see `eval/summary_report.md`).
+
+### The matrix
+
+```
+scenario                           domain      source       proof skills certs chars trim
+hand-built tech                    technology  composed       yes    yes     -   161    0
+hand-built cloud                   technology  composed       yes    yes   yes   227    0
+uploaded resume                    technology  composed       yes    yes   yes   307    0
+uploaded, no evidence              technology  base-summary     -      -     -   111    0
+uploaded, nothing useful           technology  none             -      -     -     0    0
+long certificate names             technology  composed       yes      -   yes   338    1
+long skills sentence               technology  composed         -    yes     -   120    1
+marketing resume, marketing postin marketing   composed       yes      -     -   165    0
+finance resume, finance posting    finance     composed       yes      -     -   165    0
+finance resume, unrelated posting  finance     none             -      -     -     0    0
+```
+
+### Real banks, before and after this change
+
+| Posting | Bank | Before | After |
+| --- | --- | --- | --- |
+| cloud | imported | saved paragraph, no certificate sentence (`always` notes ignored) | composed: `Certified in Data Analytics NC III (TESDA), Introduction to Cloud 101 (AWS Education) and Ethical Hacker and Introduction to Cybersecurity (Cisco Networking Academy)` |
+| security | hand-built | `Certified in Cybersecurity` (a note label) | `Certified in Network Support and Security, Data and Tools for Defense Analysts and Ethical Hacker and Introduction to Cybersecurity (Cisco Networking Academy)` |
+| full-stack | imported | saved paragraph, `passed: true` with nothing checked | saved paragraph, `passed: true`, `checked: ["numbers"]`, plus a note that the notes never use the word "Full Stack" |
+
+### Open issues
+
+- **Certificate relevance is still tag-driven.** Splitting a note is the fix, not a
+  filter: a bank that lists several certificates in one note still names them all for
+  every posting that matches any of its tags.
+- **The matrix banks are synthetic.** It proves the rules fire and stay fired; it is not a
+  quality score on real resumes, and the off-domain scenarios are three hand-written
+  bullets, not a survey.
+- **The saved-summary number check needs the number somewhere else in the bank.** A true
+  figure that appears only in the saved paragraph will be reported; the fix is a note or a
+  facts note, not a looser check.
+- **The UI was typechecked and built, not clicked.** The new badge, source list and notes
+  were not looked at in a browser.
+- **`out/applications/*` were rebuilt** on 2026-12-09 with leave-slack: every analysis,
+  docx, PDF and selection file matches the current composer, and each PDF is one page.
+
 ## Phase 7 add-on — per-posting skill group order (2026-11-16)
 
 Each Skills group is a fixed bank string, so a posting asking for REST APIs showed

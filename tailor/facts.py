@@ -18,7 +18,7 @@ rephrase one or invent a new number.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from .bank import Note
 
@@ -50,14 +50,3 @@ def load_facts(notes: Iterable[Note]) -> list[Fact]:
         )
     return sorted(facts, key=lambda fact: fact.id)
 
-
-def choose_fact(facts: Sequence[Fact], posting_tags: Sequence[str]) -> Fact | None:
-    """Best tag overlap with the posting, ties broken by id so runs repeat."""
-    if not facts:
-        return None
-    wanted = {str(tag).lower() for tag in posting_tags}
-
-    def score(fact: Fact) -> tuple[int, str]:
-        return (len(set(fact.tags) & wanted), fact.id)
-
-    return max(facts, key=score)

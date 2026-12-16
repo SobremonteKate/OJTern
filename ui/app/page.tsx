@@ -48,6 +48,23 @@ type SkillPlan = {
   dropped: string[];
   cap: number;
 };
+type CertPlan = { id: string; label: string; items: string };
+// The badge used to read "using your saved summary" for any failed check, which
+// hid the difference between keeping the person's paragraph and falling back to
+// it because a composed one could not be verified.
+function summaryVerdict(checks: Analysis["summary_checks"]): string {
+  const saved = (checks?.source ?? "").startsWith("base-summary");
+  if (checks?.mode === "summary-note") {
+    return checks.passed ? "your own paragraph, checked" : "your own paragraph, needs a look";
+  }
+  if (checks?.mode === "nothing") return "nothing to quote yet";
+  if (checks && !checks.passed) {
+    return saved ? "your own paragraph, needs a look" : "using your saved summary";
+  }
+  if (saved) return "from your saved summary";
+  return "checked for this posting";
+}
+
 type Analysis = {
   skills: Skill[];
   tags: string[];
@@ -55,12 +72,20 @@ type Analysis = {
   ranking?: Ranked[];
   bullet_choices?: Record<string, number[]>;
   summary?: string;
-  summary_checks?: { passed: boolean; reasons?: string[]; source?: string };
+  summary_checks?: {
+    passed: boolean;
+    reasons?: string[];
+    source?: string;
+    mode?: string;
+    dropped?: string[];
+    notes?: string[];
+  };
   coverage?: number;
   must_total?: number;
   must_covered?: number;
   missing_skills?: Missing[];
   skills_plan?: Record<string, SkillPlan>;
+  certs_plan?: CertPlan[];
   provenance?: {
     summary: { text: string; source: Provenance }[];
     bank: Record<string, string>;
@@ -126,7 +151,6 @@ type ImportResult = {
 type ApplicationDetail = {
   application: Application;
   analysis: Analysis;
-  selection: { projects?: { id: string }[] };
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -186,7 +210,7 @@ function describeCounts(counts: Record<string, number>): string {
   add(counts.projects, "project", "projects");
   add(counts.education, "education entry", "education entries");
   add(counts.skills, "skill group", "skill groups");
-  add(counts.certs, "certification group", "certification groups");
+  add(counts.certs, "certificate", "certificates");
   return parts.length ? `Found ${parts.join(" · ")}.` : "No sections were found.";
 }
 
@@ -670,13 +694,13 @@ export default function Home() {
       setCompany(detail.application.company);
       setRole(detail.application.role);
       setUrl(detail.application.url ?? "");
+      // Start from the ranked projects, not the last build's selection: that
+      // selection is already trimmed, and starting from it trims it again.
       setSelected(
-        (detail.selection.projects ?? []).map((project) => project.id).filter(Boolean).length
-          ? (detail.selection.projects ?? []).map((project) => project.id)
-          : (detail.analysis.ranking ?? [])
-              .filter((entry) => entry.type === "project")
-              .slice(0, 4)
-              .map((entry) => entry.id),
+        (detail.analysis.ranking ?? [])
+          .filter((entry) => entry.type === "project")
+          .slice(0, 4)
+          .map((entry) => entry.id),
       );
       const nextEdits: Record<string, Record<string, string>> = {};
       for (const entry of detail.analysis.ranking ?? []) {
@@ -1037,11 +1061,7 @@ export default function Home() {
                 <div className="field">
                   Summary paragraph
                   <span className={`badge ${analysis.summary_checks?.passed ? "" : "fail"}`}>
-                    {!analysis.summary_checks?.passed
-                      ? "using your saved summary"
-                      : (analysis.summary_checks?.source ?? "").startsWith("base-summary")
-                        ? "from your saved summary"
-                        : "checked for this posting"}
+                    {summaryVerdict(analysis.summary_checks)}
                   </span>
                 </div>
                 <p className="summary-text">
@@ -1064,7 +1084,13 @@ export default function Home() {
                     </span>
                   ))}
                 </p>
-                {(analysis.summary_checks?.source ?? "").startsWith("base-summary") ? (
+                {analysis.summary_checks?.mode === "summary-note" ? (
+                  <p className="small muted">
+                    This is your own paragraph, kept as written. The tool only replaces a summary
+                    when one of your notes proves a fit for this posting; here it could not, and a
+                    list of skill names would read worse than what you already wrote.
+                  </p>
+                ) : (analysis.summary_checks?.source ?? "").startsWith("base-summary") ? (
                   <p className="small muted">
                     This is the summary from your own notes. The tool only rewrites a summary when
                     it can prove each sentence from a facts note.
@@ -1076,12 +1102,43 @@ export default function Home() {
                     up. Hover a dotted phrase to see where it came from.
                   </p>
                 )}
+                {(analysis.summary_checks?.dropped ?? []).length > 0 && (
+                  <p className="small muted">
+                    Left out to keep the paragraph short:{" "}
+                    {(analysis.summary_checks?.dropped ?? []).join(", ")}.
+                  </p>
+                )}
+                {!analysis.summary_checks?.passed &&
+                  (analysis.summary_checks?.reasons ?? []).length > 0 && (
+                    <div className="small muted">
+                      This paragraph says something your notes do not back up:
+                    </div>
+                  )}
                 {!analysis.summary_checks?.passed &&
                   (analysis.summary_checks?.reasons ?? []).map((reason) => (
                     <div className="small" key={reason} style={{ color: "var(--danger)" }}>
                       {reason}
                     </div>
                   ))}
+                {(analysis.summary_checks?.notes ?? []).map((note) => (
+                  <div className="small muted" key={note}>
+                    Note: {note}.
+                  </div>
+                ))}
+                {(analysis.provenance?.summary ?? []).length > 1 && (
+                  <details className="more">
+                    <summary>Where each sentence comes from</summary>
+                    <ul className="small muted" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                      {(analysis.provenance?.summary ?? []).map((segment, index) => (
+                        <li key={`source-${index}`}>
+                          “{segment.text.trim().slice(0, 90)}
+                          {segment.text.trim().length > 90 ? "…" : ""}” —{" "}
+                          {segment.source?.label ?? "unknown source"}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </div>
             )}
 
@@ -1098,6 +1155,34 @@ export default function Home() {
                   Ordered for this posting, at most {planEntries[0]?.cap ?? 7} per line. Items are
                   only moved or dropped — your notes are never edited.
                 </p>
+              </div>
+            )}
+
+            {analysis.certs_plan && (
+              <div className="subsection">
+                <div className="field">Certificates in your resume</div>
+                {analysis.certs_plan.length > 0 ? (
+                  analysis.certs_plan.map((group) => (
+                    <div key={group.id} className="small" style={{ marginBottom: 6 }}>
+                      <strong>{group.label}</strong>
+                      {group.items && (
+                        <>
+                          : <span className="muted">{group.items}</span>
+                        </>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="small muted">
+                    No certificate note matches this posting, so the section will not print.
+                  </div>
+                )}
+                {analysis.certs_plan.length > 0 && (
+                  <p className="small muted" style={{ marginBottom: 0 }}>
+                    In the order they will print. A build that fills the page can drop the last
+                    certificate group to fit.
+                  </p>
+                )}
               </div>
             )}
 
