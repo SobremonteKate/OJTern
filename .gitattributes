@@ -1,0 +1,25 @@
+# Line endings are normalised in the repository (LF) regardless of the OS
+# settings of whoever checks it out. This is what stops the per-file CRLF
+# warnings on every `git add` on Windows.
+* text=auto eol=lf
+
+# Shell scripts must stay LF or bash refuses to run them.
+*.sh text eol=lf
+
+# Windows-native scripts keep CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary artefacts: never diff, never convert.
+*.docx binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary
+*.woff2 binary
+*.db binary
