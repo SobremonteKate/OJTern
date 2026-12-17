@@ -6,22 +6,111 @@ It runs entirely on your computer: no account, no cloud service, no AI API. Ever
 in the finished Word file is checked against your notes, and anything the posting asks for that your
 notes cannot back up is listed as **missing** instead of being invented.
 
-## Run it
+![Step 1: upload your resume, or start with the notes you already have. Step 2: paste the job posting.](docs/screenshots/1-start.png)
+
+## What it does for you
+
+- **Tailors your resume to one job ad.** It reads the posting, picks your best-matching projects
+  and skills, and writes a one-page resume for that job.
+- **Keeps you honest.** Every number and skill in the resume comes from your own notes. If the job
+  asks for something your notes do not show, the app lists it as missing — it does not add it.
+- **Gives you Word and PDF files.** Download them and send them with your application.
+- **Tracks your applications.** Every resume you build is saved in one list. Change the status as
+  you hear back: Saved, Applied, Interview / test, Offer or Rejected.
+- **Stays private.** Your notes, your resume and your contact details never leave your computer.
+
+## What you need
+
+You need two free programs. Install them once:
+
+1. **Python 3.11 or newer** from <https://www.python.org/downloads/>.
+   On Windows, tick **“Add Python to PATH”** during setup.
+2. **Node.js 18 or newer** from <https://nodejs.org>. Choose the **LTS** version.
+
+LibreOffice is optional. Install it from <https://www.libreoffice.org/download/> if you want a PDF
+copy and an exact page count. Without it, the app still builds the Word file, but it cannot count
+the pages.
+
+The first time you start the app, it installs its packages and downloads a language model (about
+67 MB). That first start needs internet and takes a few minutes. After that, the app works offline.
+
+## Start the app
 
 - **Windows:** double-click **`Start Resume Tailor.bat`**.
-- **macOS:** double-click **`Start Resume Tailor.command`** (the first time, right-click it and choose Open).
+- **macOS:** double-click **`Start Resume Tailor.command`**. The first time, right-click it and
+  choose **Open**.
 - **Linux:** run `bash start.sh`.
 
-The first run installs what the app needs and downloads the language model once, so it needs
-internet and takes a few minutes. After that it runs offline. A small window stays open while you
-use the app — leave it there — and your browser opens at <http://127.0.0.1:8000>. Close the window
-(or press Ctrl+C) when you are done.
+A small window stays open while you use the app — leave it there. Your browser opens at
+<http://127.0.0.1:8000>. When you are done, close the window (or press Ctrl+C in it).
 
-You need two free programs: **Python 3.11 or newer** from <https://www.python.org/downloads/> and
-**Node.js 18 or newer** from <https://nodejs.org> (choose the LTS version). On Windows, tick
-**“Add Python to PATH”** during setup. The launcher installs the packages both need on first run.
-LibreOffice is optional: it only adds the PDF copy and an exact page count (without it the resume is
-still built, with a note that the page count is unchecked).
+## How to use it
+
+The page has five numbered steps. Do them from top to bottom.
+
+### 1. Upload your resume
+
+Click **Upload my resume** and pick your current resume. It can be a PDF with selectable text, a
+Word `.docx` file, or a plain `.txt` / `.md` file. The app reads it once, on your computer, and turns
+each section into notes: summary, jobs, projects, education, skills and certificates.
+
+The import screen tells you what it found. The text is copied exactly as written — it is never
+paraphrased. Uploading the same resume again replaces only its imported notes.
+
+If you already have notes from an earlier use, you can skip this step and paste the posting
+instead.
+
+A scanned or photographed PDF is a picture, not text, so it cannot be read. Open it in Word or
+Google Docs, type the text in, save it as `.docx`, and upload that.
+
+### 2. Paste the job posting
+
+Open the job ad. Select everything (Ctrl+A), copy it (Ctrl+C), and paste it into the box
+(Ctrl+V). Click **Find my best projects**. This takes a few seconds.
+
+![What this job asks for: skills you can back up, nice-to-have skills, skills missing from your notes, the summary paragraph and the skills lines.](docs/screenshots/2-analysis.png)
+
+### 3. Check what the job asks for
+
+The app shows three groups:
+
+- **You can back these up** — skills the job requires that your notes already prove.
+- **Nice to have** — extra skills from the posting, shown as optional.
+- **Not in your notes yet** — skills the job requires that your notes do not show. These stay off
+  your resume. If you really have one, click **I have this — add it**. The app records it as your
+  own claim, with today's date. You can also type a skill in your own words and click **Find it**.
+
+You can also read the **Summary paragraph** the app prepared for this posting. Each phrase is
+checked against your notes.
+
+### 4. Choose what goes on the resume
+
+The app ticks your best projects for you. Each project shows a match score, the skills it matches
+and a sentence from your notes. You can:
+
+- tick or untick projects;
+- change the order with **Up** and **Down**;
+- edit the wording of any bullet. Your edits change this resume only — your notes stay the same.
+
+![Choose what goes on the resume: ticked projects with match scores, skills and editable bullets.](docs/screenshots/3-choose.png)
+
+### 5. Build the resume
+
+Type the **Company** and **Job title** so you can find this resume in your list later. The posting
+link is optional. Then click **Build my resume**.
+
+When the resume is ready, click **Download Word file** or **Download PDF**. The files are also
+saved in the `out/applications` folder inside the project.
+
+![Build the resume: company and job title, download buttons, the skill check and the audit result.](docs/screenshots/4-build.png)
+
+Every build is checked before it reaches you. **Checked and clean** means every number and skill in
+the file traces back to one of your notes. If a line cannot be traced, the app shows it so you can
+fix it.
+
+Below the steps, **Your applications** lists every resume you built, with its status and files.
+**Skills you've added yourself** lists the skills you confirmed. You can fix the wording or remove
+any entry there; a removed skill will not appear in future resumes.
 
 ## When something is not working
 
