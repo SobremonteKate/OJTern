@@ -1,5 +1,5 @@
 {
-  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "_note": "Synthetic smoke label written to exercise the harness. Not a hand-labelled real posting.",
   "posting": "06-admin-va.txt",
   "role_type": "admin-va",
   "must": ["calendar-management", "email-management", "attention-to-detail", "communication", "google-workspace", "crm"],

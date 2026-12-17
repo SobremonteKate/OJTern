@@ -172,9 +172,8 @@ DEGREE_WORDS = (
 )
 
 IMPORT_MARKER = "imported from an uploaded resume"
-# Claims Kate made in the app while using an imported bank live in that bank, so
+# Claims the user made in the app while using an imported bank live in that bank, so
 # a re-import has to keep them even while it replaces the parsed notes.
-ATTESTED_SOURCE = "attested by Kate"
 ATTESTED_NOTE = Path("skills") / "attested.md"
 
 # A PDF made from a screenshot or a scanner carries no text at all. Saying so
@@ -413,7 +412,7 @@ def _is_wrapped_tail(previous: str, line: str, margin: float) -> bool:
     if _heading_for(previous) or previous.endswith((".", "!", "?", ":")):
         return False
     if previous.count("(") > previous.count(")"):
-        return True  # "Kolehiyo ... (Expected" + "2023 – 2027)"
+        return True  # "Sample State ... (Expected" + "2023 – 2027)"
     if len(previous) < margin:
         return False
     return (
@@ -600,7 +599,7 @@ def _education_from(lines: Sequence[str], warnings: list[str]) -> list[Education
             # Coursework bullets have no home in the education template block.
             continue
         rest, dates = _take_dates(text)
-        # "Dasmariñas, Cavite" is the location printed beside the school, not a
+        # "Sample City, Sample Country" is the location printed beside the school, not a
         # school: an entry with no date and no degree word that is only a
         # comma-joined place name would otherwise render as its own education.
         if (
@@ -758,7 +757,7 @@ def _generated_only(bank_dir: Path) -> bool:
             content = path.read_text(encoding="utf-8")
         except OSError:
             return False
-        if IMPORT_MARKER not in content and ATTESTED_SOURCE not in content:
+        if IMPORT_MARKER not in content and "attested by " not in content:
             return False
     return True
 
@@ -788,7 +787,7 @@ def write_bank(parsed: ParsedResume, bank_dir: Path) -> dict[str, int]:
     bank_dir.mkdir(parents=True, exist_ok=True)
     if kept_attested is not None:
         # The uploaded resume cannot contain a claim made in the app afterwards,
-        # so a re-import would otherwise silently delete the skills Kate added.
+        # so a re-import would otherwise silently delete the skills the user added.
         attested = bank_dir / ATTESTED_NOTE
         attested.parent.mkdir(parents=True, exist_ok=True)
         attested.write_text(kept_attested, encoding="utf-8")

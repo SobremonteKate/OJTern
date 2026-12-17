@@ -44,9 +44,9 @@ def test_attest_writes_a_normal_bank_note(tmp_path, taxonomy):
     assert note.type == "skills" and note.id == "attested"
     assert note.data["tags"] == ["docker", "bash"]
     assert note.data["items"] == "Docker, Bash"
-    assert note.data["source"] == "attested by Kate"
+    assert note.data["source"] == "attested by you"
     assert any("2026-11-16" in bullet and "Docker" in bullet for bullet in note.bullets)
-    assert "Skills Kate confirmed herself" in path.read_text(encoding="utf-8")
+    assert "Skills you confirmed yourself" in path.read_text(encoding="utf-8")
 
 
 def test_attest_is_idempotent(tmp_path, taxonomy):

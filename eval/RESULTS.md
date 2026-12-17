@@ -20,7 +20,7 @@ It is now three notes, each carrying only the tags of the certificates inside it
   2, Subnetting Mastery` became part of the number (`2,`) and failed the number check,
   falling back to the saved paragraph. It is now `\d+(?:,\d{3})*`.
 
-The imported bank had the same problem in a worse form: `vault/bank-imported/kate-sobremonte/
+The imported bank had the same problem in a worse form: `vault/bank-imported/example-upload/
 certs/certifications-and-awards.md` held every certificate in one `always` note, so nothing
 was filtered. It is now split the same way, with `data-and-cloud` and `cybersecurity` kept
 `always` so an unrelated posting still keeps the general credentials.
@@ -55,7 +55,7 @@ The rule is unchanged: sentences are templates plus bank text copied verbatim.
 | Summary matrix | `python -m eval.summary_report` | 10 scenarios, **10/10 expectations**, 7 composed / 1 saved / 2 nothing, `verify()` 10/10 |
 | TypeScript | `npx tsc --noEmit` in `ui/` | clean |
 | UI export | `npm run build` in `ui/` | built, `ui/out` regenerated |
-| Real banks | `tailor analyze` on 4 sample postings × both Kate's bank and the imported one | every summary included the new behaviour; imported bank now composes certificates |
+| Real banks | `tailor analyze` on 4 sample postings × both the user's bank and the imported one | every summary included the new behaviour; imported bank now composes certificates |
 
 ### What changed
 
@@ -229,17 +229,17 @@ the contact block comes from `profile.json`, which Python never reads.
 
 The first run reported four violations, all genuine gaps in the checker rather than
 fabrications: the template concatenates the phone number with the name
-(`61188603619500Kate Sobremonte`), and experience/education dates live in a `dates`
+(`61188603619500Your Name`), and experience/education dates live in a `dates`
 frontmatter field that `Note.text()` never included, so `2023` looked untraceable.
 Both are fixed by scoping (long digit runs count as contact; `dates` is allowed), not
 by widening the allowlist until everything passes.
 
 ### Fidelity baseline regenerated
 
-`tests/baseline/fidelity.txt` grew from 52 to 53 lines because Kate's attested skills
+`tests/baseline/fidelity.txt` grew from 52 to 53 lines because the user's attested skills
 note (`Additional: Attention to detail, C++, C#, Java, Problem solving, Teamwork`) is
 now rendered in the same build. The baseline is generated from the current render;
-**Kate should confirm that line is wanted in this resume.** Regression passes again.
+**the user should confirm that line is wanted in this resume.** Regression passes again.
 
 ### Open issues
 
@@ -253,10 +253,10 @@ call and shown in the UI.
 
 ## Phase 7 add-on — attested skills (2026-11-15)
 
-Kate's report: the resume only changed its summary, not the skills. That was
+the user's report: the resume only changed its summary, not the skills. That was
 accurate. Skills came from `vault/bank/skills/*.md`, so a posting asking for
 Docker or Linux could never add them: the bank had no note claiming them. The
-fix keeps rule 4 intact — a skill is added only when Kate says she has it, and
+fix keeps rule 4 intact — a skill is added only when the user says she has it, and
 that statement is stored as bank evidence.
 
 ### Verification
@@ -275,7 +275,7 @@ that statement is stored as bank evidence.
 every missing must-have, `attest --list` to review) writes
 `vault/bank/skills/attested.md`: an ordinary skills note with `label: Additional`,
 the ids as tags, the display names as `items`, a dated history bullet, and
-`source: "attested by Kate"`.
+`source: "attested by you"`.
 - The UI shows the same thing as a one-click **I have this** button per missing skill, plus
 **Add all N to my bank**. The API route is `POST /api/attest`.
 - Because it is a normal note, nothing downstream needed special cases: the renderer lists
@@ -303,7 +303,7 @@ the UI is a Find → Add step that says *“Nothing is added until you pick one.
 | --- | --- |
 | Full suite | **102 passed** |
 | Order | newest claim first; within a day, last added first (stable, deterministic) |
-| `tailor attest --list` on the real vault | six entries Kate added through the UI, all dated 2026-11-16, newest first |
+| `tailor attest --list` on the real vault | six entries the user added through the UI, all dated 2026-11-16, newest first |
 | Remove | one entry drops, the rest stay; removing the last deletes the note so no empty group renders |
 | Correct | wording can be replaced or cleared; the mapped id can be retargeted with `--correct OLD --to NEW` while keeping the original claim date |
 | API | `GET /api/attest`, `PATCH /api/attest/{id}` ({skill, claim}), `DELETE /api/attest/{id}`; 400 for unknown/empty edits, 404 for unknown removal |
@@ -311,7 +311,7 @@ the UI is a Find → Add step that says *“Nothing is added until you pick one.
 
 ### Open issues
 
-- **An attestation is a claim, not a check.** The tool records what Kate says; it cannot
+- **An attestation is a claim, not a check.** The tool records what the user says; it cannot
 verify it. Entries keep their date and source so the trail is explicit.
 - **The skill must exist in `data/skills.yaml`.** Unknown phrases are rejected rather than
 guessed (400 from the API, a clear message from the CLI).
@@ -390,9 +390,9 @@ directory:
 | Recovers known weights | `tests/test_feedback.py`, synthetic pairs from known weights | learned 0.502 / 0.238 / 0.231 / 0.029 vs true 0.5 / 0.2 / 0.2 / 0.1 — every weight within 0.08 |
 | 30-pair gate | `tailor tune` on the real demo run (4 pairs) | refused: *"only 4 override pairs recorded; at least 30 are needed"*, exit 1 |
 | Cross-validated comparison | `tailor tune` on 44 pairs | default 0.931, tuned 0.975 held-out pair accuracy — **defaults kept**, the 0.05 margin was not met |
-| Override logging | `tailor override --analysis … --drop marle-hotel` | 4 preference pairs stored with their feature vectors |
+| Override logging | `tailor override --analysis … --drop booking-flow` | 4 preference pairs stored with their feature vectors |
 | Outcome logging | `tailor outcome 1 oa_interview` then `tailor outcomes` | 1/50 records → *"descriptive only"*, no rates printed |
-| Local weights are opt-in | `analyze --local-weights` with and without `data/config.local.yaml` | missing file → clear error, exit 1; present → ranking changes (`yomi` 0.304, `marle-hotel` drops to third) |
+| Local weights are opt-in | `analyze --local-weights` with and without `data/config.local.yaml` | missing file → clear error, exit 1; present → ranking changes (`cloud-sync` 0.304, `booking-flow` drops to third) |
 | Regression checks | `bash tests/regression.sh` | **PASS** |
 
 The 44-pair comparison used 4 real overrides plus 40 synthetic ones to exercise
@@ -415,9 +415,9 @@ synthetic weights are left in the project.
 ### Commands added
 
 ```
-python -m tailor override --analysis out/analysis.json --drop marle-hotel
-python -m tailor override --analysis out/analysis.json --add bouchique
-python -m tailor override --analysis out/analysis.json --order yomi,bouchique,marle-hotel
+python -m tailor override --analysis out/analysis.json --drop booking-flow
+python -m tailor override --analysis out/analysis.json --add portfolio-site
+python -m tailor override --analysis out/analysis.json --order cloud-sync,portfolio-site,booking-flow
 python -m tailor tune [--write]
 python -m tailor outcome <application_id> <none|rejected|oa_interview|offer>
 python -m tailor outcomes
@@ -430,7 +430,7 @@ application tracker.
 ### Open issues
 
 - **Overrides are recorded as a batch after the fact.** There is no click-to-edit
-  yet (that arrives with the Phase 7 UI), so Kate runs `tailor override` after
+  yet (that arrives with the Phase 7 UI), so the user runs `tailor override` after
   changing a selection by hand.
 - **The margin is hard to clear with little data.** Accuracy moves in coarse
   steps at ~40 pairs, so "clearly better" may take well over the 30-pair
@@ -456,7 +456,7 @@ application tracker.
 | Regression checks | `bash tests/regression.sh` | **PASS** |
 
 The demo run used `out/demo-tracker.db` so the real `data/tracker.db` stays
-empty until Kate logs a genuine application. Tests always use temporary
+empty until the user logs a genuine application. Tests always use temporary
 databases.
 
 ### Gap analysis on the cloud sample
@@ -467,7 +467,7 @@ coverage: 0.44 of must-haves (4/9); missing: Bash, DNS, Docker, Linux, TCP/IP
 
 This is the honest output of the bank as it stands: it has AWS, Git, Python and
 Networking, and no note claims Bash, DNS, Docker, Linux or TCP/IP. The first
-three are dictionary skills the bank cannot back up; whether Kate actually wants
+three are dictionary skills the bank cannot back up; whether the user actually wants
 to claim Docker or Linux is her call, which is exactly why the gap list is shown
 instead of filled in.
 
@@ -488,7 +488,7 @@ selection, file path and `match_score` (must-have coverage × 100).
 ### Open issues
 
 - **A missing skill may be a bank gap, not a real gap.** "Docker" is absent from
-the bank, so it reads as missing even though Kate has used containers through
+the bank, so it reads as missing even though the user has used containers through
 Cloudflare and Cloudflare D1; adding a note (or deliberately not claiming it) is
 her decision.
 - **The follow-up window is fixed at 7 days** (`FOLLOW_UP_DAYS`). No reminder
@@ -507,10 +507,10 @@ than failing, because the docx is still usable.
 | Summaries passing `verify()` | `python -m tailor analyze` on the 6 sample postings | **6 / 6 passed**, all within 4 sentences / 420 characters |
 | Property tests | `tests/test_compose.py` | fabricated number → fallback; skill outside the bank → fallback; role-phrase skill is not a claim; cert labels with dates or awards skipped; deterministic |
 | Variant selection | `tests/test_rank.py` | emphasis-matching variant chosen, non-matching variant loses to its base bullet |
-| End-to-end build | `analyze` → `node build-resume.js --analysis` | **1 page**, `yomi[449]` first, `analysisHash` recorded |
-| Regression checks | `bash tests/regression.sh` | **PASS** (fidelity text + 1 page, Yomi first + 1 page) |
+| End-to-end build | `analyze` → `node build-resume.js --analysis` | **1 page**, `cloud-sync[449]` first, `analysisHash` recorded |
+| Regression checks | `bash tests/regression.sh` | **PASS** (fidelity text + 1 page, Cloud Sync Notes first + 1 page) |
 
-### The six composed summaries (Kate has not read these yet)
+### The six composed summaries (the user has not read these yet)
 
 ```
 01 cloud     Information Systems student seeking a cloud and DevOps internship (OJT).
@@ -553,15 +553,15 @@ a real fabrication risk rather than a test artefact:
 Four facts notes were added under `vault/bank/facts/`, each transcribed from text
 that already existed in the bank (`source:` points at the note):
 `client-projects`, `business-systems`, `admissions-volume`, `certifications`.
-**Kate should review them** — they are evidence the composer quotes verbatim.
+**the user should review them** — they are evidence the composer quotes verbatim.
 
 ### Open issues
 
-- **Kate has not read these summaries yet.** The roadmap's acceptance step (read
+- **the user has not read these summaries yet.** The roadmap's acceptance step (read
   five, adjust templates until they read naturally) is still open, and the
   templates are my wording, not hers.
 - **No real bullet variants exist in the bank.** Selection is implemented and
-  unit-tested with a synthetic note; until Kate writes `variants:` frontmatter,
+  unit-tested with a synthetic note; until the user writes `variants:` frontmatter,
   the renderer keeps the base bullets.
 - **The summaries repeat one fact across postings** ("10+ client web projects")
   because that is the only broadly tagged fact. More facts notes would let the
@@ -581,23 +581,23 @@ and a `bullet_order`, so a selection can be reviewed line by line.
 | --- | --- | --- |
 | Unit tests | `python -m pytest -q` | **48 passed** |
 | Regression checks | `bash tests/regression.sh` | **PASS** (both, text + 1 page each) |
-| End-to-end build | `python -m tailor analyze <posting> --out out/analysis.json` then `node build-resume.js --analysis out/analysis.json` | **1 page**, Yomi first (`yomi[420]`) |
+| End-to-end build | `python -m tailor analyze <posting> --out out/analysis.json` then `node build-resume.js --analysis out/analysis.json` | **1 page**, Cloud Sync Notes first (`cloud-sync[420]`) |
 | Selection provenance | `out/analysis-resume.selection.json` | `analysisHash: 9312472…` recorded |
 | Ranking report | `python -m eval.ranking_report --postings tests/samples/postings --labels tests/samples/labels` | `eval/ranking_report.md`, 6 postings |
 
 The tag-only path is untouched: regression check 1 still matches the 52-line
-fidelity baseline, and check 2 still ranks `yomi[16]` first.
+fidelity baseline, and check 2 still ranks `cloud-sync[16]` first.
 
 ### Ranking behaviour on the labelled set
 
 | Posting | Top project | Score | Why |
 | --- | --- | --- | --- |
-| cloud-devops | **yomi** | 0.420 | skill 0.17, semantic 0.66, prior 0.80; matched `cloudflare` |
-| security | **marle-hotel** | 0.519 | skill 0.40 (resolved `security`, `rbac`, `llm` tags), prior 1.00 |
-| fullstack | **yomi** | 0.491 | skill 0.40 (`typescript`), semantic 0.63 — `bouchique` second at 0.416 |
+| cloud-devops | **cloud-sync** | 0.420 | skill 0.17, semantic 0.66, prior 0.80; matched `cloudflare` |
+| security | **booking-flow** | 0.519 | skill 0.40 (resolved `security`, `rbac`, `llm` tags), prior 1.00 |
+| fullstack | **cloud-sync** | 0.491 | skill 0.40 (`typescript`), semantic 0.63 — `portfolio-site` second at 0.416 |
 
-These match the roadmap's expected sanity cases (cloud → Yomi, security → Marle
-Hotel). The other three postings rank sensibly in `eval/ranking_report.md`, with
+These match the roadmap's expected sanity cases (cloud → Cloud Sync Notes, security → Booking
+Flow). The other three postings rank sensibly in `eval/ranking_report.md`, with
 the matched skills and quoted posting sentence next to each choice.
 
 ### Two design changes made during this phase
@@ -607,7 +607,7 @@ the matched skills and quoted posting sentence next to each choice.
   the skill signal invisible next to semantic similarity (~0.6) and let the
   prior decide everything.
 - **Bank tags resolve through the dictionary's aliases** (`security` →
-  `cybersecurity`, `frontend` → `frontend`). Before this, Marle Hotel won the
+  `cybersecurity`, `frontend` → `frontend`). Before this, Booking Flow won the
   security posting on prior alone (0.379, skill 0.00); after it, skill 0.40 and
   0.519. Four coarse tags (`frontend`, `backend`, `fullstack`, `devops`) became
   dictionary entries for the same reason, so the dictionary is now **296**
@@ -616,11 +616,11 @@ the matched skills and quoted posting sentence next to each choice.
 ### Open issues
 
 - **Still only synthetic postings.** All ranking evidence above is a sanity
-  check on six hand-written cases, not proof of ranking quality. Kate's
+  check on six hand-written cases, not proof of ranking quality. the user's
   real postings are needed, and her judgement on the top-3 picks is the actual
   acceptance test.
 - **Semantic similarity dominates.** With the current weights, a project with no
-  matching skills can still rank second on semantic + prior alone (Marle Hotel
+  matching skills can still rank second on semantic + prior alone (Booking Flow
   on the cloud posting). Whether that is right is a taste question for Phase 6,
   not something six samples can settle.
 - **Bullet ordering is semantic-only.** `bullet_choices` orders existing bullets
@@ -661,7 +661,7 @@ security                       0             0        0          0           0  
 
 **Treat 1.000 as a wiring result, not a quality score.** Six synthetic postings
 cannot support a real accuracy claim, and the roadmap's ≥ 0.75 target is only
-meaningful on Kate's 8–15 hand-labelled real postings. The blend also returns
+meaningful on the user's 8–15 hand-labelled real postings. The blend also returns
 `mixed` below a 0.08 margin, so an uncertain posting is never counted as a wild
 guess.
 
@@ -728,7 +728,7 @@ fixed in the dictionary: bare `js` matched inside `Node.js` / `Next.js`.
 | Unit tests | `python -m pytest -q` | **9 passed** |
 | Eval runner | `python -m eval.run_eval` | ran end to end with the stub extractor |
 | Regression 1 (fidelity) | `bash tests/regression.sh` | **PASS** — text matches baseline (52 lines), 1 page |
-| Regression 2 (ranking) | `bash tests/regression.sh` | **PASS** — Yomi first (`yomi[16]`), 1 page |
+| Regression 2 (ranking) | `bash tests/regression.sh` | **PASS** — Cloud Sync Notes first (`cloud-sync[16]`), 1 page |
 
 ### Environment deviations from the roadmap
 
@@ -743,6 +743,6 @@ fixed in the dictionary: bare `js` matched inside `Node.js` / `Next.js`.
 ### Open issues carried forward
 
 - `tests/baseline/fidelity.txt` is a **self-baseline** generated from today's
-  render; Kate should confirm once that it matches her original resume.
+  render; the user should confirm once that it matches her original resume.
 - `vault/project/decisions.md` still proposes Next.js + Drizzle + Gemini; the
   roadmap supersedes it (Python + Node, SQLite, offline, no LLM).

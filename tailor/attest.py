@@ -1,4 +1,4 @@
-"""Record skills Kate confirms she has, so they stop being gaps (Phase 8 add-on).
+"""Record skills the user confirms having, so they stop being gaps (Phase 8 add-on).
 
 The roadmap forbids inventing claims, and the bank is the only evidence source.
 When a posting asks for something the bank cannot back, the honest fix is not to
@@ -81,7 +81,7 @@ def resolve(raw: str, taxonomy: Taxonomy) -> str | None:
 
 
 def suggest_skills(text: str, taxonomy: Taxonomy, limit: int = 3, threshold: float = 0.6) -> list[dict]:
-    """Closest dictionary entries for a phrase in Kate's own words.
+    """Closest dictionary entries for a phrase in the user's own words.
 
     A real mention in the phrase wins outright (score 1.0); otherwise fuzzy
     matching against skill names and ids ranks the candidates. Nothing is
@@ -122,7 +122,7 @@ def suggest_skills(text: str, taxonomy: Taxonomy, limit: int = 3, threshold: flo
 
 def _write(path: Path, entries: Sequence[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    body = ["Skills Kate confirmed herself. Nothing here is inferred or scraped.", ""]
+    body = ["Skills you confirmed yourself. Nothing here is inferred or scraped.", ""]
     for entry in entries:
         line = f"- {entry['on'] or 'undated'} — {entry['name']}"
         claim = str(entry.get("claim") or "").strip()
@@ -138,7 +138,7 @@ def _write(path: Path, entries: Sequence[dict]) -> None:
         "tags": [entry["id"] for entry in entries],
         "order": ORDER,
         "weight": 3,
-        "source": "attested by Kate",
+        "source": "attested by you",
         "entries": [
             {key: entry[key] for key in ("id", "name", "on", "claim") if entry.get(key)}
             for entry in entries
@@ -157,8 +157,8 @@ def attest(
 ) -> dict:
     """Add skills to the attested note; idempotent, and never silent about what it did.
 
-    `claims` maps a skill id to the phrase Kate actually typed, which is stored
-    beside the skill so the wording she used is never lost.
+    `claims` maps a skill id to the phrase the user actually typed, which is stored
+    beside the skill so the wording the user used is never lost.
     """
     target = Path(path)
     entries = load_entries(target)

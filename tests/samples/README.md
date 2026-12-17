@@ -1,7 +1,7 @@
 # Sample postings (synthetic)
 
 These six postings and their labels were written to exercise the Phase 1
-extractor before Kate's real labelled set exists. They are **not** the corpus
+extractor before a real labelled set exists. They are **not** the corpus
 the roadmap's quality gates are defined on, and their scores must be reported as
 smoke numbers, not as evidence of real-world quality.
 

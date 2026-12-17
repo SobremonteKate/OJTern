@@ -213,7 +213,7 @@ def rephrase_candidates(analysis: Mapping, notes: Sequence = ()) -> list[dict]:
     A bullet is surfaced when it is one of the three shown for a selected project
     and either matches the posting much worse than its sibling bullets or never
     names a must-have skill the project itself is credited with. The wording
-    stays Kate's; the reason explains why it is worth a look.
+    stays the user's; the reason explains why it is worth a look.
     """
     must_names = {
         skill["id"]: skill["name"]
@@ -288,7 +288,7 @@ def layout_warnings(selection: Mapping, max_pages: int = 1) -> list[str]:
 
 
 def merge_bullet_edits(analysis: Mapping, bullet_edits: Mapping[str, Mapping[str, str]] | None) -> dict:
-    """Copy the analysis and put Kate's edited bullet text in the variants slot.
+    """Copy the analysis and put the edited bullet text in the variants slot.
 
     The renderer treats any entry in bullet_variants as chosen wording, so an
     explicit edit wins over the ranked default without touching the bank.
@@ -321,6 +321,7 @@ def build_documents(
     leave_slack: bool = False,
     allow_overwrite: bool = False,
     bank_dir: Path | None = None,
+    profile_path: Path | None = None,
 ) -> dict:
     """Write analysis.json, render the docx (and PDF), and read back the selection."""
     out_dir = Path(out_dir)
@@ -357,6 +358,8 @@ def build_documents(
         command += ["--company", company, "--role", role]
     if leave_slack:
         command.append("--leave-slack")
+    if profile_path:
+        command += ["--profile", str(profile_path)]
 
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if result.returncode != 0:
@@ -366,7 +369,7 @@ def build_documents(
     selection = json.loads(selection_path.read_text(encoding="utf-8")) if selection_path.is_file() else {}
 
     # The renderer is the only component allowed to read profile.json, so it also
-    # proposes the recruiter-friendly file name (KateSantos_Northstar_Role).
+    # proposes the recruiter-friendly file name (JaneDoe_Northstar_Role).
     file_base = str(selection.get("fileBase") or "").strip()
     if file_base and file_base != stem:
         target_stem = file_base if allow_overwrite else unique_stem(out_dir, file_base)

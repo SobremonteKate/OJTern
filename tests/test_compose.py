@@ -443,7 +443,7 @@ type: certs
 id: certifications-and-awards
 label: Certifications and Awards
 tags: [cloud, aws]
-items: "Data and Cloud: Data Analytics NC III (TESDA); Introduction to Cloud 101 (AWS Education, Sep 2026), Awards: With High Honors and Best in Work Immersion, Emilio Aguinaldo College"
+items: "Data and Cloud: Data Analytics NC III (TESDA); Introduction to Cloud 101 (AWS Education, Sep 2026), Awards: With High Honors and Best in Work Immersion, Sample State University"
 ---
 """
 
@@ -471,7 +471,7 @@ def test_certificate_headings_and_awards_are_never_named(tmp_path, taxonomy):
     assert "Data Analytics NC III (TESDA)" in result.text
     assert "Data and Cloud:" not in result.text
     assert "Award" not in result.text
-    assert "Emilio" not in result.text
+    assert "Sample State" not in result.text
 
 
 def test_an_awards_note_is_not_named_as_a_certificate(tmp_path, taxonomy):

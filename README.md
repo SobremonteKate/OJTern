@@ -79,8 +79,9 @@ if it is installed somewhere else, set `SOFFICE_BIN` to its path (for example
 
 ### The page is blank, or still looks like an old version
 
-The app serves the built page in `ui/out`. If that folder is missing, restore it from the copy you
-were given. If you changed the page yourself, rebuild it — see [DEVELOPING.md](DEVELOPING.md).
+The app serves the built page in `ui/out`, which is part of the repository. If that folder is
+missing, clone the repository again. If you changed the page yourself, rebuild it — see
+[DEVELOPING.md](DEVELOPING.md).
 
 ## Uploading the resume you already have
 

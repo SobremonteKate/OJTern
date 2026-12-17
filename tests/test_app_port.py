@@ -1,6 +1,6 @@
 """The app must never die because its port is already taken.
 
-Kate shares this folder, and a second double-click while an earlier copy is still
+The folder is shared, and a second double-click while an earlier copy is still
 open has to land on a free port with a printed address, not a traceback.
 """
 

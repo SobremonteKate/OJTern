@@ -1,7 +1,7 @@
 """Audit the rendered docx: every number and skill must trace to the bank.
 
 `verify()` guards the composed summary. This guards the whole file, including
-bullets Kate edits in the UI, because the same rule should hold everywhere: a
+bullets edited in the UI, because the same rule should hold everywhere: a
 number is allowed when it appears in a bank note or facts note, and a skill is
 allowed when some bank note can back it. Contact details come from profile.json
 (which Python never reads), so contact-looking lines are skipped rather than

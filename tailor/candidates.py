@@ -3,7 +3,7 @@
 YAKE pulls keywords out of the posting; anything already covered by the
 dictionary or the bank is dropped. The result is written to a review file and
 is NEVER added to data/skills.yaml automatically -- the dictionary grows only
-when Kate approves an entry.
+when the user approves an entry.
 """
 
 from __future__ import annotations

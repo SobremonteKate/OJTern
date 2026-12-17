@@ -158,7 +158,7 @@ def rank_items(
         }
         total = round(sum(weights[name] * features[name] for name in weights), 4)
 
-        # Kate's variants: pick one only when it beats its base bullet.
+        # the user's variants: pick one only when it beats its base bullet.
         variants = note.data.get("variants") or []
         chosen_variants: dict[str, str] = {}
         if variants and block.size:

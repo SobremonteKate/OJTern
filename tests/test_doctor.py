@@ -1,6 +1,6 @@
 """`python -m tailor doctor` has to name the problem and the fix, not just fail.
 
-The output is what Kate pastes when asking for help, so the tests pin the parts
+The output is what a user pastes when asking for help, so the tests pin the parts
 that matter: a missing piece is a FAIL with a fix, a taken port is not an
 error, and the report always ends by saying what to send.
 """

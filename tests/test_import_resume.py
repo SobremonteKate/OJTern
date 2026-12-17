@@ -25,9 +25,9 @@ from tailor.import_resume import (
 )
 from tests.pdf_fixture import blank_pdf, text_pdf
 
-RESUME = """KATE SANTOS
-Manila, Philippines
-kate@example.com | +63 917 555 1234 | linkedin.com/in/katesantos | github.com/katesantos
+RESUME = """JANE DOE
+Springfield, Exampleland
+jane@example.com | +63 917 555 1234 | linkedin.com/in/janedoe | github.com/janedoe
 
 SUMMARY
 Information Systems student with hands-on web development experience.
@@ -39,12 +39,12 @@ Northstar Cloud | Jun 2024 – Present
 - Documented fixes in the team wiki.
 
 PROJECTS
-Marle Hotel Booking | React, Node.js, SQLite
+Booking Flow | React, Node.js, SQLite
 - Built a booking flow with role-based access control.
 - Deployed on Cloudflare Workers.
 
 EDUCATION
-BS Information Systems — University of Santo Tomas — 2022 – 2026
+BS Information Systems — Sample State University — 2022 – 2026
 
 SKILLS
 Languages: JavaScript, TypeScript, PHP
@@ -58,12 +58,12 @@ CERTIFICATIONS
 def test_parse_reads_contact_and_sections():
     parsed = parse_resume(RESUME)
 
-    assert parsed.name == "KATE SANTOS"
-    assert parsed.email == "kate@example.com"
+    assert parsed.name == "JANE DOE"
+    assert parsed.email == "jane@example.com"
     assert parsed.phone == "+63 917 555 1234"
-    assert parsed.location == "Manila, Philippines"
-    assert parsed.linkedin == "linkedin.com/in/katesantos"
-    assert parsed.github == "github.com/katesantos"
+    assert parsed.location == "Springfield, Exampleland"
+    assert parsed.linkedin == "linkedin.com/in/janedoe"
+    assert parsed.github == "github.com/janedoe"
     assert "Information Systems student" in parsed.summary
 
     assert len(parsed.experience) == 1
@@ -75,12 +75,12 @@ def test_parse_reads_contact_and_sections():
 
     assert len(parsed.projects) == 1
     project = parsed.projects[0]
-    assert project.title == "Marle Hotel Booking"
+    assert project.title == "Booking Flow"
     assert project.tech == "React, Node.js, SQLite"
     assert len(project.bullets) == 2
 
     assert len(parsed.education) == 1
-    assert parsed.education[0].school == "University of Santo Tomas"
+    assert parsed.education[0].school == "Sample State University"
     assert parsed.education[0].degree == "BS Information Systems"
     assert parsed.education[0].dates == "2022 – 2026"
 
@@ -92,10 +92,10 @@ def test_parse_reads_contact_and_sections():
 
 
 def test_a_file_without_headings_keeps_its_text_as_summary():
-    parsed = parse_resume("Kate Santos\nkate@example.com\nFive years of support work.")
-    assert parsed.name == "Kate Santos"
+    parsed = parse_resume("Jane Doe\njane@example.com\nFive years of support work.")
+    assert parsed.name == "Jane Doe"
     assert "Five years of support work" in parsed.summary
-    assert "kate@example.com" not in parsed.summary
+    assert "jane@example.com" not in parsed.summary
     assert parsed.warnings
 
 
@@ -116,9 +116,9 @@ def test_word_list_paragraphs_keep_their_bullets():
 
 
 PDF_LINES = [
-    "KATE SANTOS",
-    "Manila, Philippines",
-    "kate@example.com | +63 917 555 1234 | linkedin.com/in/katesantos | github.com/katesantos",
+    "JANE DOE",
+    "Springfield, Exampleland",
+    "jane@example.com | +63 917 555 1234 | linkedin.com/in/janedoe | github.com/janedoe",
     "",
     "SUMMARY",
     "Information Systems student with hands-on web development experience.",
@@ -130,11 +130,11 @@ PDF_LINES = [
     "- Documented fixes in the team wiki.",
     "",
     "PROJECTS",
-    "Marle Hotel Booking | React, Node.js, SQLite",
+    "Booking Flow | React, Node.js, SQLite",
     "- Built a booking flow with role-based access control.",
     "",
     "EDUCATION",
-    "BS Information Systems | University of Santo Tomas | 2022 - 2026",
+    "BS Information Systems | Sample State University | 2022 - 2026",
     "",
     "SKILLS",
     "Languages: JavaScript, TypeScript, PHP",
@@ -142,19 +142,19 @@ PDF_LINES = [
 
 
 def test_a_pdf_resume_is_read_like_a_docx():
-    text = read_resume("Kate-Santos-Resume.pdf", text_pdf(PDF_LINES))
+    text = read_resume("Jane-Doe-Resume.pdf", text_pdf(PDF_LINES))
     parsed = parse_resume(text)
 
-    assert parsed.name == "KATE SANTOS"
-    assert parsed.email == "kate@example.com"
+    assert parsed.name == "JANE DOE"
+    assert parsed.email == "jane@example.com"
     assert "Information Systems student" in parsed.summary
     assert [job.title for job in parsed.experience] == ["IT Support Intern"]
     assert parsed.experience[0].bullets == [
         "Resolved 40+ support tickets per month.",
         "Documented fixes in the team wiki.",
     ]
-    assert [project.title for project in parsed.projects] == ["Marle Hotel Booking"]
-    assert parsed.education[0].school == "University of Santo Tomas"
+    assert [project.title for project in parsed.projects] == ["Booking Flow"]
+    assert parsed.education[0].school == "Sample State University"
     assert parsed.education[0].degree == "BS Information Systems"
     assert parsed.skill_groups[0].items == ["JavaScript", "TypeScript", "PHP"]
 
@@ -163,19 +163,19 @@ def test_a_pdf_line_wrap_keeps_one_bullet_and_one_entry():
     # A PDF breaks a sentence at the right margin; the tail used to look like a
     # new project, so the resume got a title made of "tokens, login lockout...".
     lines = [
-        "KATE SANTOS",
-        "kate@example.com",
+        "JANE DOE",
+        "jane@example.com",
         "",
         "PROJECTS",
-        "Marle Hotel System | PHP 8, MySQL, Bootstrap",
+        "Booking System | PHP 8, MySQL, Bootstrap",
         "- Built a 3-role permission model (owner, manager, front desk) that keeps each staff console separate, with CSRF",
         "tokens, login lockout, and safe file uploads.",
         "- Designed an append-only sync model with per-field timestamps and tombstones, so 2+ devices converge without",
         "overwriting each other.",
     ]
-    parsed = parse_resume(read_resume("Kate-Santos-Resume.pdf", text_pdf(lines)))
+    parsed = parse_resume(read_resume("Jane-Doe-Resume.pdf", text_pdf(lines)))
 
-    assert [project.title for project in parsed.projects] == ["Marle Hotel System"]
+    assert [project.title for project in parsed.projects] == ["Booking System"]
     assert parsed.projects[0].bullets == [
         "Built a 3-role permission model (owner, manager, front desk) that keeps each staff console separate, with CSRF tokens, login lockout, and safe file uploads.",
         "Designed an append-only sync model with per-field timestamps and tombstones, so 2+ devices converge without overwriting each other.",
@@ -189,26 +189,26 @@ def test_two_short_header_lines_are_still_two_lines():
         "Self-employed, Remote",
         "- Delivered 10+ client web projects end to end, from requirements and database design to deployment and support, across two businesses.",
     ]
-    parsed = parse_resume(read_resume("Kate-Santos-Resume.pdf", text_pdf(lines)))
+    parsed = parse_resume(read_resume("Jane-Doe-Resume.pdf", text_pdf(lines)))
 
     assert parsed.experience[0].title == "Freelance Web Developer"
     assert parsed.experience[0].org == "Self-employed, Remote"
 
 
 def test_a_cut_off_parenthesis_is_rejoined():
-    lines = ["EDUCATION", "Kolehiyo ng Lungsod ng Dasmariñas (Expected", "2023 - 2027)"]
-    parsed = parse_resume(read_resume("Kate-Santos-Resume.pdf", text_pdf(lines)))
+    lines = ["EDUCATION", "Sample Polytechnic State University (Expected", "2023 - 2027)"]
+    parsed = parse_resume(read_resume("Jane-Doe-Resume.pdf", text_pdf(lines)))
 
     assert len(parsed.education) == 1
-    assert parsed.education[0].school == "Kolehiyo ng Lungsod ng Dasmariñas"
+    assert parsed.education[0].school == "Sample Polytechnic State University"
     assert parsed.education[0].dates == "2023 – 2027"
 
 
-CERT_SECTION = """KATE SANTOS
-kate@example.com
+CERT_SECTION = """JANE DOE
+jane@example.com
 
 EDUCATION
-BS Information Systems | University of Santo Tomas | 2022 - 2026
+BS Information Systems | Sample State University | 2022 - 2026
 
 CERTIFICATIONS AND AWARDS
 - Certified in Cybersecurity (ISC2)
@@ -220,7 +220,7 @@ def test_certifications_and_awards_is_its_own_section():
     # The heading was unknown, so the certificates were parsed as more schools.
     parsed = parse_resume(CERT_SECTION)
 
-    assert [entry.school for entry in parsed.education] == ["University of Santo Tomas"]
+    assert [entry.school for entry in parsed.education] == ["Sample State University"]
     assert parsed.cert_groups[0].label == "Certifications and Awards"
     assert parsed.cert_groups[0].items == [
         "Certified in Cybersecurity (ISC2)",
@@ -248,7 +248,7 @@ Northstar Cloud | Jun 2024 - Present
 - Resolved 40+ support tickets per month.
 
 ACADEMIC BACKGROUND
-BS Information Systems | University of Santo Tomas | 2022 - 2026
+BS Information Systems | Sample State University | 2022 - 2026
 
 CERTIFICATIONS & TRAINING
 - Certified in Cybersecurity (ISC2)
@@ -329,16 +329,16 @@ def test_a_field_of_study_is_not_its_own_section():
     # An education block that prints the school, the major and the dates on
     # separate lines: the major must stay where it is, not become a section.
     text = (
-        "KATE SANTOS\nkate@example.com\n\n"
+        "JANE DOE\njane@example.com\n\n"
         "EDUCATION\n"
-        "University of Santo Tomas\n"
+        "Sample State University\n"
         "Information Technology\n"
         "2022 - 2026\n"
     )
     parsed = parse_resume(text)
 
     assert [entry.school for entry in parsed.education] == [
-        "University of Santo Tomas",
+        "Sample State University",
         "Information Technology",
     ]
     assert parsed.skill_groups == []
@@ -346,7 +346,7 @@ def test_a_field_of_study_is_not_its_own_section():
 
 def test_skill_lines_that_look_like_headings_stay_in_the_skills_section():
     text = (
-        "KATE SANTOS\nkate@example.com\n\n"
+        "JANE DOE\njane@example.com\n\n"
         "SKILLS\n"
         "Languages: Python, JavaScript\n"
         "Project Management\n"
@@ -362,36 +362,36 @@ def test_skill_lines_that_look_like_headings_stay_in_the_skills_section():
 
 def test_a_location_beside_a_school_is_not_its_own_school():
     text = (
-        "KATE SANTOS\nkate@example.com\n\nEDUCATION\n"
-        "Dasmariñas, Cavite\n"
-        "BS Information Systems | Kolehiyo ng Lungsod ng Dasmariñas | 2022 - 2026\n"
+        "JANE DOE\njane@example.com\n\nEDUCATION\n"
+        "Springfield, Exampleland\n"
+        "BS Information Systems | Sample State University | 2022 - 2026\n"
     )
     parsed = parse_resume(text)
 
     assert [entry.degree for entry in parsed.education] == ["BS Information Systems"]
-    assert any("Dasmariñas, Cavite" in warning for warning in parsed.warnings)
+    assert any("Springfield, Exampleland" in warning for warning in parsed.warnings)
 
 
 def test_many_skipped_education_lines_give_one_warning():
     text = (
-        "KATE\nkate@example.com\n\n"
+        "JANE\njane@example.com\n\n"
         "EDUCATION\n"
         "BS Information Systems | University A | 2022 - 2026\n"
-        "Dasmariñas, Cavite\n"
+        "Springfield, Exampleland\n"
         # "Bacoor" starts with "ba", which a substring test read as a degree.
         "Bacoor, Cavite\n"
-        "Manila, Philippines\n"
+        "Springfield, Exampleland\n"
     )
     parsed = parse_resume(text)
 
     skipped = [warning for warning in parsed.warnings if "no school, degree or dates" in warning]
     assert len(skipped) == 1
     assert "3 education lines" in skipped[0]
-    assert "Dasmariñas, Cavite" in skipped[0]
+    assert "Springfield, Exampleland" in skipped[0]
 
 
 def test_a_resume_without_headings_says_so_once():
-    parsed = parse_resume("KATE SANTOS\nkate@example.com\n\nNo headings in this file at all.\n")
+    parsed = parse_resume("JANE DOE\njane@example.com\n\nNo headings in this file at all.\n")
 
     # The summary-only message already explains the empty sections; a second
     # "no jobs or projects" warning next to it is noise.
@@ -401,7 +401,7 @@ def test_a_resume_without_headings_says_so_once():
 
 def test_many_education_lines_without_certificates_is_flagged():
     text = (
-        "KATE\nkate@example.com\n\nEDUCATION\n"
+        "JANE\njane@example.com\n\nEDUCATION\n"
         "BS Information Systems | University A | 2022 - 2026\n"
         "Analysts, Python Essentials 2, Subnetting Mastery, Hardware and Upgrade Support\n"
         "Data and Cloud: Data Analytics NC III (TESDA); Introduction to Cloud 101 (AWS Education)\n"
@@ -442,7 +442,7 @@ def test_an_unsupported_type_names_the_formats_that_work():
 
 def test_a_pdf_import_writes_the_same_notes(tmp_path):
     parsed, bank, counts, profile_written = import_resume(
-        "Kate-Santos-Resume.pdf",
+        "Jane-Doe-Resume.pdf",
         text_pdf(PDF_LINES),
         bank_root=tmp_path / "imports",
         profile_path=tmp_path / "profile.json",
@@ -526,14 +526,14 @@ def test_reimport_keeps_the_skills_attested_in_that_bank(tmp_path):
     write_bank(parse_resume(RESUME), bank)
     attested = bank / "skills" / "attested.md"
     attested.write_text(
-        "---\ntype: skills\nid: attested\nlabel: Additional\nitems: Docker\nsource: attested by Kate\n---\n",
+        "---\ntype: skills\nid: attested\nlabel: Additional\nitems: Docker\nsource: attested by you\n---\n",
         encoding="utf-8",
     )
 
     write_bank(parse_resume(RESUME), bank)  # uploading the resume again
 
     assert attested.is_file()
-    assert "attested by Kate" in attested.read_text(encoding="utf-8")
+    assert "attested by you" in attested.read_text(encoding="utf-8")
 
 
 def test_import_refuses_to_delete_hand_written_notes(tmp_path):
@@ -553,8 +553,8 @@ def test_profile_is_json_and_written_only_once(tmp_path):
 
     assert write_profile_if_missing(parsed, profile) is True
     data = json.loads(profile.read_text(encoding="utf-8"))
-    assert data["name"] == "KATE SANTOS"
-    assert data["email"] == "kate@example.com"
+    assert data["name"] == "JANE DOE"
+    assert data["email"] == "jane@example.com"
 
     profile.write_text('{"name": "Someone else"}\n', encoding="utf-8")
     assert write_profile_if_missing(parsed, profile) is False
@@ -585,7 +585,7 @@ def test_the_imported_bank_is_what_gets_rendered(tmp_path):
         analysis,
         out_dir=tmp_path / "out",
         stem="imported",
-        project_ids=["marle-hotel-booking"],
+        project_ids=["booking-flow"],
         company="Northstar",
         role="IT Support Intern",
         bank_dir=bank,
@@ -593,19 +593,19 @@ def test_the_imported_bank_is_what_gets_rendered(tmp_path):
     )
 
     text = " ".join(extract_paragraphs(built["docx"]))
-    assert "Marle Hotel Booking" in text
+    assert "Booking Flow" in text
     assert "Built a booking flow with role-based access control." in text
-    assert "Yomi" not in text  # a project that only exists in the vault bank
+    assert "Cloud Sync Notes" not in text  # a project that only exists in the vault bank
 
 
 def test_import_resume_writes_both_outputs(tmp_path):
     parsed, bank, counts, profile_written = import_resume(
-        "Kate-Santos-Resume.txt",
+        "Jane-Doe-Resume.txt",
         RESUME.encode("utf-8"),
         bank_root=tmp_path / "imports",
         profile_path=tmp_path / "profile.json",
     )
-    assert bank == tmp_path / "imports" / "kate-santos"
+    assert bank == tmp_path / "imports" / "jane-doe"
     assert counts["projects"] == 1
     assert profile_written is True
-    assert parsed.projects[0].title == "Marle Hotel Booking"
+    assert parsed.projects[0].title == "Booking Flow"

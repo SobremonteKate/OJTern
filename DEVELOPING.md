@@ -56,7 +56,7 @@ If LibreOffice is not on your PATH, set `SOFFICE_BIN`, e.g.
 - Windows: `C:\Program Files\LibreOffice\program\soffice.exe`
 - macOS: `/Applications/LibreOffice.app/Contents/MacOS/soffice`
 
-Other flags: `--only marle-hotel,yomi` (force projects), `--exclude id`, `--max-projects N`,
+Other flags: `--only booking-flow,cloud-sync` (force projects), `--exclude id`, `--max-projects N`,
 `--max-bullets N`, `--summary id`, `--out path`. See the top of build-resume.js.
 
 ### `python -m tailor`
@@ -79,10 +79,10 @@ Other flags: `--only marle-hotel,yomi` (force projects), `--exclude id`, `--max-
 ## Skills, audit and coverage
 
 Each posting's **Missing** skills have an *I have this* button that writes the skill into
-`vault/bank/skills/attested.md` with today's date and the source `attested by Kate` — after that the
+`vault/bank/skills/attested.md` with today's date and the source `attested by you` — after that the
 Skills section, the summary and gap coverage can all cite it. CLI equivalent:
 `python -m tailor attest docker bash` or `python -m tailor attest --from-analysis out/analysis.json`.
-Nothing is ever added without that explicit step: the tool will not invent a claim, and Kate remains
+Nothing is ever added without that explicit step: the tool will not invent a claim, and you remain
 the source of every skill it lists.
 
 Every build is audited before you see it: `tailor apply` reads the finished docx and reports any

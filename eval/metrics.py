@@ -6,7 +6,7 @@ single labelled posting exists. A prediction is analysis-shaped:
     {"skills": [{"id": "react", "importance": "must" | "nice" | "mentioned"}],
      "role_type": {"label": "cloud-devops" | None}}
 
-A label is hand-written by Kate:
+A label is hand-written by a person:
 
     {"role_type": "cloud-devops", "must": ["react"], "nice": ["docker"]}
 """

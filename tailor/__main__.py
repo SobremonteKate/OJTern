@@ -98,9 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
     override_cmd = sub.add_parser("override", help="record a manual selection change")
     override_cmd.add_argument("--analysis", required=True, help="the analysis.json that was edited")
     choice = override_cmd.add_mutually_exclusive_group(required=True)
-    choice.add_argument("--drop", metavar="ID", help="project Kate removed")
-    choice.add_argument("--add", metavar="ID", help="project Kate pulled in")
-    choice.add_argument("--order", metavar="ID,ID,...", help="projects in Kate's preferred order")
+    choice.add_argument("--drop", metavar="ID", help="project you removed")
+    choice.add_argument("--add", metavar="ID", help="project you pulled in")
+    choice.add_argument("--order", metavar="ID,ID,...", help="projects in your preferred order")
     override_cmd.add_argument("--db", default=str(feedback.DEFAULT_FEEDBACK_DB))
 
     tune_cmd = sub.add_parser("tune", help="learn weights from override history")
@@ -635,7 +635,7 @@ def attest_command(args: argparse.Namespace) -> int:
 
     today = date.fromisoformat(args.date) if args.date else None
 
-    # Free text in Kate's own words: show the closest entries, add nothing.
+    # Free text in your own words: show the closest entries, add nothing.
     if args.confirm_id:
         if len(args.items) != 1 or not args.items[0].strip():
             print("error: --confirm-id needs exactly one phrase to record", file=sys.stderr)

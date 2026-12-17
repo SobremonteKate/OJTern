@@ -6,7 +6,7 @@
 
 Methods compare the role-typing variants from roadmap Phase 2. `lexicon` needs
 no model; `embedding` and `blend` require `python -m tailor models --download`
-once. Labels come from Kate by hand; the tool never invents them.
+once. Labels are written by hand; the tool never invents them.
 """
 
 from __future__ import annotations

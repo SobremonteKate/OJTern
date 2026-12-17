@@ -11,7 +11,7 @@ frontmatter (roadmap section 5):
     source: "vault/bank/experience/freelance-web-dev.md"
     ---
 
-Kate writes these. The composer may quote a claim verbatim; it may never
+The user writes these. The composer may quote a claim verbatim; it may never
 rephrase one or invent a new number.
 """
 

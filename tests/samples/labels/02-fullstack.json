@@ -1,5 +1,5 @@
 {
-  "_note": "Synthetic smoke label written to exercise the harness. Not one of Kate's hand-labelled real postings.",
+  "_note": "Synthetic smoke label written to exercise the harness. Not a hand-labelled real posting.",
   "posting": "02-fullstack.txt",
   "role_type": "fullstack",
   "must": ["react", "typescript", "nodejs", "rest-api", "postgresql", "git"],

@@ -117,7 +117,7 @@ class ImportRequest(BaseModel):
 class AttestRequest(BaseModel):
     skills: list[str] = Field(min_length=1, max_length=40)
     claims: dict[str, str] | None = Field(
-        default=None, description="skill id -> the phrase Kate actually typed"
+        default=None, description="skill id -> the phrase the user actually typed"
     )
     bank: str | None = Field(
         default=None, description="the bank the page is using; omit for vault/bank"
@@ -337,13 +337,13 @@ def remove_attested_endpoint(skill_id: str, bank: str | None = None) -> dict:
 
 @app.post("/api/attest/suggest")
 def suggest_endpoint(request: SuggestRequest) -> dict:
-    """Closest dictionary entries for a phrase Kate typed; writes nothing."""
+    """Closest dictionary entries for a phrase the user typed; writes nothing."""
     return {"suggestions": suggest_skills(request.text, Taxonomy.load(DEFAULT_SKILLS_PATH))}
 
 
 @app.post("/api/attest")
 def attest_endpoint(request: AttestRequest) -> dict:
-    """Record skills Kate confirms she has, so every later output can cite them."""
+    """Record skills the user confirms having, so every later output can cite them."""
     try:
         result = attest_skills(
             request.skills,
@@ -373,6 +373,7 @@ def apply_endpoint(request: ApplyRequest) -> dict:
             role=request.role,
             leave_slack=request.leave_slack,
             bank_dir=bank,
+            profile_path=PROFILE_PATH,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
@@ -467,6 +468,7 @@ def rebuild_endpoint(application_id: int, request: BuildRequest) -> dict:
             leave_slack=request.leave_slack,
             allow_overwrite=True,
             bank_dir=bank,
+            profile_path=PROFILE_PATH,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

@@ -6,6 +6,7 @@ that apply are slower than the rest of the suite; everything else is fast.
 
 import base64
 import json
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -17,10 +18,14 @@ from tests.pdf_fixture import blank_pdf, text_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 POSTING = (ROOT / "tests" / "samples" / "postings" / "01-cloud-devops.txt").read_text(encoding="utf-8")
+FIXTURE_BANK = ROOT / "tests" / "fixture-bank"
 
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
+    # A small fictional vault, so the tests do not need the user's real bank.
+    shutil.copytree(FIXTURE_BANK, tmp_path / "vault" / "bank")
+    monkeypatch.setattr(api_main, "ROOT", tmp_path)
     monkeypatch.setattr(api_main, "OUT_DIR", tmp_path / "apps")
     monkeypatch.setattr(api_main, "TRACKER_DB", tmp_path / "tracker.db")
     monkeypatch.setattr(api_main, "FEEDBACK_DB", tmp_path / "feedback.db")
@@ -36,6 +41,9 @@ def docx_text(path: Path) -> str:
 
 
 def apply_one(client: TestClient, projects=None, edits=None):
+    # A fresh clone has no profile.json; the app creates it on upload.
+    if not api_main.PROFILE_PATH.is_file():
+        shutil.copy(ROOT / "profile.example.json", api_main.PROFILE_PATH)
     response = client.post(
         "/api/apply",
         json={
@@ -57,6 +65,8 @@ def top_projects(analysis: dict, count: int = 2) -> list[str]:
 def test_health(client):
     body = client.get("/api/health").json()
     assert body["ok"] is True and body["offline"] is True
+    # The test fixture vault has notes; a fresh clone with no vault reports 0 and
+    # the page asks the user to upload a resume.
     assert body["bank_notes"] > 0
 
 
@@ -187,7 +197,7 @@ def test_attest_records_the_claim_in_a_bank_note(client, tmp_path):
     assert [item["id"] for item in body["added"]] == ["docker", "bash"]
 
     note = (tmp_path / "attested.md").read_text(encoding="utf-8")
-    assert "attested by Kate" in note
+    assert "attested by you" in note
     assert "Docker, Bash" in note
 
     again = client.post("/api/attest", json={"skills": ["docker"]})

@@ -1,4 +1,4 @@
-"""Learning from Kate's own corrections (roadmap Phase 6).
+"""Learning from the user's own corrections (roadmap Phase 6).
 
 Two kinds of data, deliberately kept separate:
 - overrides: pairwise preferences implied by dropping, adding or reordering a

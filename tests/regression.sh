@@ -4,7 +4,11 @@
 #
 # 1. Forced item selection renders 1 page and the docx text is identical to
 #    tests/baseline/fidelity.txt (the known-good resume content).
-# 2. A cloud/devops tag build ranks Yomi first and stays at 1 page.
+# 2. A cloud/devops tag build ranks cloud-sync first and stays at 1 page.
+#
+# Both builds use the small fictional bank in tests/fixture-bank and the
+# placeholder contact details in profile.example.json, so they do not need a
+# personal vault or a profile.json.
 #
 # Content and ordering failures exit non-zero. A page check fails loudly too;
 # if neither LibreOffice nor Word is available the script says so and fails,
@@ -76,8 +80,10 @@ if [ -n "${SOFFICE_BIN:-}" ]; then
 fi
 echo "converter: ${SOFFICE_BIN:-not found - page counts will be unverified}"
 
+FIXTURE="--bank tests/fixture-bank --profile profile.example.json"
+
 step "1/2  fidelity: forced items, 1 page, text matches baseline"
-if node build-resume.js --only marle-hotel,melaundry,yomi,ig-ai-sorter,bouchique \
+if node build-resume.js $FIXTURE --only cloud-sync,booking-flow,music-cards \
     --max-bullets 9 --out out/fidelity-test.docx; then
   node tests/check-regression.js text out/fidelity-test.docx tests/baseline/fidelity.txt \
     || fail "docx text no longer matches tests/baseline/fidelity.txt"
@@ -86,10 +92,10 @@ else
   fail "build-resume.js failed for the fidelity selection"
 fi
 
-step "2/2  ranking: cloud/devops tags put Yomi first, 1 page"
-if node build-resume.js --tags cloud,devops,typescript,cloudflare --out out/tags-test.docx; then
-  node tests/check-regression.js first out/tags-test.selection.json yomi \
-    || fail "a cloud/devops posting no longer ranks Yomi first"
+step "2/2  ranking: cloud/devops tags put cloud-sync first, 1 page"
+if node build-resume.js $FIXTURE --tags cloud,devops,typescript,cloudflare --out out/tags-test.docx; then
+  node tests/check-regression.js first out/tags-test.selection.json cloud-sync \
+    || fail "a cloud/devops posting no longer ranks cloud-sync first"
   page_check out/tags-test.docx out/tags-test.selection.json "tag build"
 else
   fail "build-resume.js failed for the tag selection"

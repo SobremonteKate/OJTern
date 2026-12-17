@@ -98,10 +98,10 @@ def test_contact_lines_are_skipped(bank, taxonomy, tmp_path):
     docx = write_docx(
         tmp_path / "contact.docx",
         [
-            "Kate Santos",
+            "Jane Doe",
             "you@example.com · +63 917 123 4567",
-            "github.com/kate",
-            "61188603619500Kate Sobremonte",  # phone and name concatenated by the template
+            "github.com/janedoe",
+            "61188603619500Jane Doe",  # phone and name concatenated by the template
         ],
     )
     report = audit_document(docx, notes, taxonomy)

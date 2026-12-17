@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node build-resume.js --tags react,cloud,typescript
- *   node build-resume.js --tags security --only marle-hotel,yomi --out out/security-intern.docx
+ *   node build-resume.js --tags security --only booking-flow,cloud-sync --out out/security-intern.docx
  *   node build-resume.js --max-projects 3 --max-bullets 2
  *
  * Flags:
@@ -18,6 +18,7 @@
  *   --max-pages N       default 1        --out path        default out/resume.docx
  *   --vault dir         default ./vault  --soffice path    or set SOFFICE_BIN
  *   --bank dir          bank folder, default <vault>/bank (imported resumes use their own)
+ *   --profile path      contact details, default profile.json
  *   --company name --role title         propose a recruiter-friendly fileBase
  *   --leave-slack                       trim one more item so Word has room
  *
@@ -54,7 +55,7 @@ function parseArgs(argv) {
 }
 const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 
-// "Kate Santos" + "Northstar Cloud" + "Cloud Intern" -> KateSantos_NorthstarCloud_CloudIntern
+// "Jane Doe" + "Northstar Cloud" + "Cloud Intern" -> JaneDoe_NorthstarCloud_CloudIntern
 function pascal(value) {
   return String(value || '')
     .replace(/[^A-Za-z0-9]+/g, ' ')
@@ -105,7 +106,7 @@ function select() {
     ? only.map((id) => projects.find((p) => p.id === id)).filter(Boolean)
     : [...projects].sort((a, b) => score(b) - score(a)).slice(0, Number(args['max-projects'] || 4));
   const maxB = Number(args['max-bullets'] || 3);
-  // bullet_choices ranks bullets by fit; bullet_variants swaps in Kate's wording.
+  // bullet_choices ranks bullets by fit; bullet_variants swaps in the user's wording.
   const chooseBullets = (p) => {
     const order = ANALYSIS && ANALYSIS.bullet_choices && ANALYSIS.bullet_choices[p.id];
     const variants = (ANALYSIS && ANALYSIS.bullet_variants && ANALYSIS.bullet_variants[p.id]) || {};
@@ -234,9 +235,9 @@ function shrink(sel) {
 }
 
 (async () => {
-  const profilePath = path.join(ROOT, 'profile.json');
+  const profilePath = path.resolve(ROOT, args.profile || 'profile.json');
   if (!fs.existsSync(profilePath)) {
-    console.error('Missing profile.json — copy profile.example.json and fill in your contact details.');
+    console.error('Missing profile.json — copy profile.example.json and fill in your contact details, or pass --profile.');
     process.exit(1);
   }
   const profile = JSON.parse(fs.readFileSync(profilePath, 'utf8'));

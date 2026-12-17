@@ -1,55 +1,33 @@
-Kate Sobremonte
+Your Name
 Full Stack Developer · Information Systems Student, 4th Year
-Dasmariñas, Cavite, Philippines · +63 992 478 5402 · sobremontekate25@gmail.com
-linkedin.com/in/kate-sobremonte · github.com/SobremonteKate · sobremontekate.vercel.app
+City, Country · +00 000 000 0000 · you@example.com
+linkedin.com/in/your-handle · github.com/your-handle · your-site.example.com
 SUMMARY
-Fourth-year Information Systems student looking for a tech internship (OJT) where I can build, ship, and learn. Since 2020 I have delivered 10+ client web projects, including 2 systems small businesses use every day. I build full stack web apps with React, Next.js, TypeScript, PHP, Node, and MySQL. Certified in data analytics, cybersecurity, networking, Python, and cloud fundamentals (TESDA, Cisco, AWS).
+Information Systems student looking for a software internship where I can build, test, and learn. I build web apps with JavaScript, TypeScript, React, and Node, and I deploy small services on Cloudflare Workers.
 SKILLS
-Languages: JavaScript, TypeScript, PHP 8, SQL, HTML, CSS
-Front end: React, Next.js, Svelte 5, Tailwind CSS, Bootstrap 5, GSAP, WebGL, Web Audio API
-Additional: Attention to detail, C++, C#, Java, Problem solving, Teamwork, Adaptability, Machine learning, Technical documentation, Azure, Deep learning, ETL, Presentation skills, Research, Communication
-Back end: Node.js, PHP, MySQL, SQLite, Cloudflare D1, IndexedDB, REST APIs, Vercel Functions, XAMPP
-Cloud and DevOps: Cloudflare Workers, Vercel, Git and GitHub, PWA, Chrome Manifest V3
-Security: role-based access control, CSRF protection, prepared statements, input validation, secure file uploads
-Also: AI automation, LLM and vision model integration, sentiment analysis, data analytics, graphic design (Photoshop)
+Languages: JavaScript, TypeScript, SQL, HTML, CSS
+Cloud and Tools: Cloudflare Workers, Git and GitHub, REST APIs
 EXPERIENCE
-Freelance Web Developer | Self-employed, Remote 2020 – Present
-• Delivered 10+ client web projects end to end, from requirements and database design to deployment and support.
-• Built 2 business systems still in daily use: a laundry operations system and a hotel booking system with a guest portal.
-• Partnered with 2 business owners to replace paper and spreadsheet workflows with tracked orders and reports.
-Admissions Office Intern | Emilio Aguinaldo College, Cavite (On-site) 2023
-• Processed and verified 100+ student applications and admission requirements, keeping records confidential.
-• Reorganized student files and answered front-desk inquiries for 100+ applicants, cutting document retrieval time.
+Junior Web Developer | Sample Studio, Remote 2024 – Present
+• Built 3 internal tools for a small team, from requirements to deployment.
+• Added automated checks that caught 2 release bugs before launch.
 PROJECTS
-Marle Hotel Management System github.com/SobremonteKate/Marle-Hotel-System
-PHP 8, MySQL, Bootstrap, JavaScript, Groq LLM. Undergraduate capstone.
-• Built a 3-role permission model (owner, manager, front desk) that keeps each staff console separate, with CSRF tokens, login lockout, and safe file uploads.
-• Automated nightly and hourly availability, deposit review, automatic checkout, and printable receipts across 2 payment methods (GCash, bank transfer).
-• Integrated a Groq LLM that scores guest reviews by sentiment and groups them into 4 themes.
-Melaundry github.com/SobremonteKate/Melaundry
-PHP, MySQL, JavaScript, XAMPP. In daily use at a family-run laundry.
-• Automated customer records, 4-stage order tracking, fee computation, cash and QR payments, and PDF receipts.
-• Added daily and monthly sales reports and a live dashboard for 2 metrics (orders and revenue).
-Yomi github.com/SobremonteKate/Yomi
-Svelte 5, TypeScript, Cloudflare Workers, D1, IndexedDB, PWA.
-• Built an offline-first tracker that stores the shelf in IndexedDB and syncs to a Cloudflare Worker when online.
-• Designed an append-only sync model with per-field timestamps and tombstones, so 2+ devices converge without overwriting each other.
-IG AI Sorter github.com/SobremonteKate/IG-AI-Sorter
-Chrome Manifest V3, JavaScript, DeepSeek Vision, Ollama.
-• Built a Chrome extension that classifies saved Instagram posts with a vision model and files them into collections.
-• Ran 3 concurrent model requests with exponential backoff and a shared cool-down that re-queues rate-limited posts.
-• Wrote back via the user's existing session (no password) using ARIA selectors, a dry run, and per-post audits.
-Bouchique bouchique.vercel.app
-React, Vite, Web Audio API, Vercel Edge Functions.
-• Generated personalized Open Graph preview cards at the edge and synthesized an 8-preset music-box soundtrack.
+Cloud Sync Notes example.com/cloud-sync
+TypeScript, Cloudflare Workers, D1, IndexedDB.
+• Built an offline-first notes app that stores data in IndexedDB and syncs to a Cloudflare Worker when online.
+• Designed an append-only sync model with per-field timestamps, so 2 devices converge without overwriting each other.
+• Deployed the worker with D1 migrations and a simple rollback script.
+Booking Flow example.com/booking-flow
+PHP 8, MySQL, Bootstrap, JavaScript.
+• Built a 3-role permission model (owner, manager, staff) with CSRF tokens and safe file uploads.
+• Automated nightly availability checks and printable receipts for 2 payment methods.
+Music Cards example.com/music-cards
+React, Vite, Web Audio API.
+• Generated preview cards for shared links and synthesized an 8-preset music-box soundtrack.
 EDUCATION
-Kolehiyo ng Lungsod ng Dasmariñas 2023 – 2027 (Expected)
-Bachelor of Science in Information Systems, Dasmariñas, Cavite
-• Consistent Dean's Lister. Leadership: KLD PRIDE Auditor (current), Graphic Design Officer; GitClub committee.
+Sample State University 2023 – 2027 (Expected)
+Bachelor of Science in Information Systems
+• Consistent Dean's Lister. Committee member, campus computing club.
 CERTIFICATIONS AND AWARDS
-Data and Cloud: Data Analytics NC III (TESDA); Introduction to Cloud 101 (AWS Education, Sep 2026)
-Cybersecurity: Ethical Hacker and Introduction to Cybersecurity (Cisco Networking Academy, Mar 2025)
-Security and Networking (Cisco, Sep – Nov 2026): Network Support and Security; Data and Tools for Defense Analysts
-Python and Networking (Cisco, Sep – Nov 2026): Python Essentials 2; Subnetting Mastery
-IT Support (Cisco, Sep – Nov 2026): IT Customer Support Basics; Hardware and Upgrade Support
-Awards: With High Honors and Best in Work Immersion, Emilio Aguinaldo College
+Cybersecurity: Introduction to Cybersecurity (Cisco Networking Academy, Mar 2025)
+Awards: With High Honors, Sample State University

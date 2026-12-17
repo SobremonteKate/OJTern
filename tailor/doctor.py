@@ -1,6 +1,6 @@
 """`python -m tailor doctor`: the whole setup, checked and explained in plain words.
 
-Kate shares this folder with people who may never open a terminal, so the useful
+This folder is shared with people who may never open a terminal, so the useful
 thing to send when something fails is a report anyone can read: what is wrong,
 and the one action that fixes it. `python -m tailor doctor` prints that report.
 
